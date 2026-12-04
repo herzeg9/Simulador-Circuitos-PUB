@@ -92,11 +92,34 @@ def balance(src: str) -> None:
         raise SystemExit(f"delimitador {ch} aberto na linha {ln} não fecha")
 
 
+def comentario_fora_de_string(src: str) -> str | None:
+    """(* *) fora de string é comentário. Dentro de string (regex como [A-Za-z0-9_]*) não é."""
+    i = 0
+    n = len(src)
+    while i < n:
+        if src[i] == '"':
+            i += 1
+            while i < n:
+                if src[i] == '\\' and i + 1 < n:
+                    i += 2
+                    continue
+                if src[i] == '"':
+                    i += 1
+                    break
+                i += 1
+            continue
+        if src.startswith("(*", i) or src.startswith("*)", i):
+            return src[i:i + 2]
+        i += 1
+    return None
+
+
 def prepare_code(src: str) -> str:
     code = strip_comments(src).strip() + "\n"
     balance(code)
-    if "(*" in code or "*)" in code:
-        raise SystemExit("a célula de código ainda contém (* ou *)")
+    marca = comentario_fora_de_string(code)
+    if marca:
+        raise SystemExit(f"a célula de código ainda contém {marca} fora de string")
     return code
 
 
@@ -276,20 +299,20 @@ def main() -> None:
     definicoes = (ROOT / "simulador-circuitos-api-v2.wl").read_text(encoding="utf-8")
     testes = (ROOT / "testes-locais.wl").read_text(encoding="utf-8")
     deploy = (ROOT / "cloud-deploy.wl").read_text(encoding="utf-8")
-    intro = """Laboratório Virtual de Circuitos — API MNA (V25 do Henrique + domínio s)
+    intro = """Laboratório Virtual de Circuitos — API MNA v8 (parser seguro e limites)
 
-A primeira célula de código é o programa inteiro. DC e AC são a célula que está no ar (V25). O modo S foi acrescentado ao lado: capacitor i/(s C) + v0/s, indutor (s L) i - L i0.
+A primeira célula de código é o fonte wolfram/simulador-circuitos-api-v2.wl. A entrada que está no ar é processCircuitSeguro. processCircuit monta o circuito e não aplica os limites de pedido, tempo e memória. Publicar processCircuit substitui a API do site por essa função sem a camada da v8.
 
-As células de código não têm comentários. A explicação está nestas células de texto. Nenhuma célula roda sozinha ao abrir o arquivo.
+As células de código não têm comentários. *) dentro de uma string (como numa regex) não é comentário. Nenhuma célula roda sozinha ao abrir o arquivo.
 
 Como publicar
 1. Abra este arquivo no Wolfram 14.3 (File, Open).
 2. Avalie a primeira célula de código com Shift+Enter. Ela só define as funções. A saída é Null. Se aparecer Syntax::sntxi, pare: essa não é a célula certa.
 3. Avalie a célula de testes. O divisor DC traz o nó 2 em 5.00000e0. O RC no modo S devolve Modo S e uma expressão em s. O capacitor sem v0 e a fonte H sem Alvo falham com mensagem em português.
-4. Só então avalie a célula CloudDeploy. Ela republica o objeto público simulador-circuitos-api-v2, o mesmo endereço que o site já usa.
+4. Para republicar, use wolfram/publicar-api-v2.wls. A última célula faz o mesmo CloudDeploy de processCircuitSeguro, com IncludeDefinitions. Não troque a função por processCircuit.
 5. Não avalie o CloudDeploy antes dos testes: a publicação substitui a API que está no ar.
 
-Contrato: wolfram/CONTRATO-S.md e wolfram/NOTA-DEPLOY.md."""
+Contrato: wolfram/CONTRATO-S.md, wolfram/NOTA-DEPLOY.md e wolfram/CHANGES.md."""
     cells = ",\n\n".join([
         text_cell("API MNA — DC, AC e domínio s", "Section"),
         text_cell(intro, "Text"),
@@ -312,9 +335,10 @@ Contrato: wolfram/CONTRATO-S.md e wolfram/NOTA-DEPLOY.md."""
         ),
         code_cell(testes),
         text_cell(
-            "CloudDeploy. Avalie por último, depois dos testes. "
-            "Republica o mesmo objeto que o site já chama: simulador-circuitos-api-v2, público. "
-            "DC, AC e S vão juntos.",
+            "CloudDeploy de processCircuitSeguro. Avalie por último, depois dos testes. "
+            "Republica o objeto simulador-circuitos-api-v2 com a entrada da v8 e IncludeDefinitions. "
+            "Não publique processCircuit: essa função não aplica os limites. "
+            "O script wolfram/publicar-api-v2.wls faz o mesmo a partir do .wl.",
             "Subsection",
         ),
         code_cell(deploy),
@@ -360,13 +384,18 @@ StyleDefinitions->"Default.nb"
     nomes = ("definições", "testes", "CloudDeploy")
     for codigo, nome in zip(celulas, nomes):
         balance(codigo)
-        if "(*" in codigo or "*)" in codigo:
-            raise SystemExit(f"a célula {nome} ainda tem comentário (* *)")
+        marca = comentario_fora_de_string(codigo)
+        if marca:
+            raise SystemExit(f"a célula {nome} ainda tem {marca} fora de string")
         rejeitar_string_solta(codigo, nome)
     if "CloudDeploy" in celulas[0] or "CloudDeploy" in celulas[1]:
         raise SystemExit("CloudDeploy só pode estar na última célula de código")
     if "CloudDeploy" not in celulas[2]:
         raise SystemExit("a última célula perdeu o CloudDeploy")
+    if "processCircuitSeguro" not in celulas[2]:
+        raise SystemExit("a célula de deploy não publica processCircuitSeguro")
+    if "processCircuit[#" in celulas[2]:
+        raise SystemExit("a célula de deploy ainda publica processCircuit sem a camada segura")
     for trecho in (
         "processCircuit",
         "/(s*compVal)",

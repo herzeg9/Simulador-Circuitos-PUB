@@ -33,6 +33,42 @@ function verificar(nome, cond, detalhe = '') {
 }
 const msgs = net => validarNetlistDominioS(net).map(e => e.mensagem).join(' | ');
 
+function codigoDaCelulaNb(bruto) {
+    let out = '';
+    for (let i = 0; i < bruto.length; i++) {
+        if (bruto[i] === '\\' && i + 1 < bruto.length) {
+            const n = bruto[i + 1];
+            if (n === 'n') out += '\n';
+            else if (n === '\\') out += '\\';
+            else if (n === '"') out += '"';
+            else out += '\\' + n;
+            i += 1;
+            continue;
+        }
+        out += bruto[i];
+    }
+    return out;
+}
+
+function comentarioForaDeString(src) {
+    for (let i = 0; i < src.length; i++) {
+        if (src[i] === '"') {
+            i += 1;
+            while (i < src.length) {
+                if (src[i] === '\\' && i + 1 < src.length) {
+                    i += 2;
+                    continue;
+                }
+                if (src[i] === '"') break;
+                i += 1;
+            }
+            continue;
+        }
+        if (src.startsWith('(*', i) || src.startsWith('*)', i)) return true;
+    }
+    return false;
+}
+
 console.log('Condição inicial');
 verificar('vazio é ausência', valorInicialInformado('  ').motivo === 'ausente');
 verificar('zero é válido', valorInicialInformado('0').ok && valorInicialInformado('-2').ok);
@@ -269,11 +305,12 @@ console.log('Notebook completo');
     });
     verificar('nb tem 3 células Code e não inicializa ao abrir', miolos.length === 3 && (nb.match(/", "Code", InitializationCell -> False\]/g) || []).length === 3);
     verificar('nb não usa RowBox', !nb.includes('RowBox'));
-    verificar('células de código sem comentário (* *)', miolos.every((m) => !m.includes('(*') && !m.includes('*)')));
+    verificar('células de código sem comentário (* *) fora de string', miolos.every((m) => !comentarioForaDeString(codigoDaCelulaNb(m))));
     verificar('nb sem a string solta de confirmação', !nb.includes('Definicoes da API carregadas') && !wl.includes('Definicoes da API carregadas'));
     verificar('CloudDeploy só na última célula de código', !miolos[0].includes('CloudDeploy') && !miolos[1].includes('CloudDeploy') && miolos[2].includes('CloudDeploy'));
     verificar('nb contém processCircuit', miolos[0].includes('processCircuit'));
     verificar('nb contém CloudDeploy no mesmo objeto', nb.includes('simulador-circuitos-api-v2') && miolos[2].includes('CloudDeploy'));
+    verificar('CloudDeploy publica processCircuitSeguro', miolos[2].includes('processCircuitSeguro') && !miolos[2].includes('processCircuit[#netlist]'));
     verificar('nb contém a substituição do capacitor e do indutor', miolos[0].includes('/(s*compVal)') && miolos[0].includes('compVal*i0'));
     verificar('AC da V25 permanece 1/(I omega C)', wl.includes('(1/(I*omega*compVal))') && wl.includes('(I*omega*compVal)'));
     verificar('DC da V25 abre o capacitor', wl.includes('i[comp["Componente"]]==0'));

@@ -2,7 +2,7 @@
 
 A base é o notebook que está no ar, a V25 (cópia em `wolfram/origem-v25-henrique.nb`). DC e AC dessa célula foram mantidos: C aberto e L em curto no DC, `1/(I*omega*C)` e `I*omega*L` no AC, `cleanTeX` nas equações, superposição só em circuito resistivo com mais de uma fonte. O modo S foi acrescentado ao lado.
 
-Arquivo para publicar: `wolfram/simulador-circuitos-api-v2.nb` (programa completo, gerado a partir de `simulador-circuitos-api-v2.wl`). O CloudDeploy continua no **mesmo** objeto:
+Arquivo para publicar: `wolfram/simulador-circuitos-api-v2.wl`, pelo script `wolfram/publicar-api-v2.wls`, que chama `processCircuitSeguro`. O notebook `wolfram/simulador-circuitos-api-v2.nb` é gerado desse `.wl` e a célula de CloudDeploy publica a mesma função, não `processCircuit`. O objeto continua o mesmo:
 
 `https://www.wolframcloud.com/obj/herzeghenrique/simulador-circuitos-api-v2`
 
@@ -130,18 +130,21 @@ Uma fonte independente e dois ou três R/L/C. Circuitos maiores, com fonte depen
 ## Como importar e publicar
 
 1. Abra `wolfram/simulador-circuitos-api-v2.nb` no Wolfram desktop ou na Wolfram Cloud (File → Open).
-2. Avalie a **primeira célula de código** (Shift+Enter). Ela define `processCircuit` e o resto. A saída é `Null`. Se aparecer `Syntax::sntxi`, o arquivo não é o notebook corrigido: pare. Nada é publicado nessa célula, nem ao abrir o arquivo.
+2. Avalie a **primeira célula de código** (Shift+Enter). Ela define `processCircuit`, `processCircuitSeguro` e o resto. A saída é `Null`. Se aparecer `Syntax::sntxi`, o arquivo não é o notebook corrigido: pare. Nada é publicado nessa célula, nem ao abrir o arquivo.
 3. Avalie a **célula de testes**. Ela chama `processCircuit` em cinco circuitos e devolve um resumo:
    - divisor DC: nó 2 = `5.00000e0`
    - RC em AC: sem `Erro`, valores polares
    - RC degrau no modo S (`R = 1`, `C = 1`, `v(0) = 0`, fonte `10/s`): expressão em `s` para a tensão no capacitor, da família `10/(s (s+1))`
    - capacitor sem `CondicaoInicial`: `Erro` citando `v(0)`
    - CCVS sem `Alvo`: `Erro` citando referência de controle
-4. Avalie a **célula CloudDeploy**. Ela faz:
+4. Avalie a **célula CloudDeploy**. Ela publica `processCircuitSeguro`, não `processCircuit`, no mesmo objeto, com `IncludeDefinitions -> True`. O script `wolfram/publicar-api-v2.wls` faz o mesmo a partir do `.wl`.
 
 ```wolfram
-apiEndpoint = APIFunction[{"netlist" -> "String"}, processCircuit[#netlist] &, "String"];
-CloudDeploy[apiEndpoint, "simulador-circuitos-api-v2", Permissions -> "Public"]
+apiEndpoint = With[{defs = Language`ExtendedFullDefinition[processCircuitSeguro]},
+  APIFunction[{"netlist" -> "String"},
+    (Language`ExtendedFullDefinition[] = defs; processCircuitSeguro[#netlist]) &,
+    "String"]];
+CloudDeploy[apiEndpoint, "simulador-circuitos-api-v2", Permissions -> "Public", IncludeDefinitions -> True]
 ```
 
 5. A saída é um `CloudObject` com a URL acima. A partir daí o botão Resolução do site, no modo **s**, mostra as expressões (MathJax) e o gráfico quando `Tempo.Amostras` vier preenchido.

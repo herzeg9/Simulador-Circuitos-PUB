@@ -56,7 +56,7 @@ No desenho atual, todos os usuários do site compartilham essa mesma API. Não �
 
 O `fetch` do site não envia login nem token. A publicação da API usa `CloudDeploy` com `Permissions -> "Public"`. Quem quiser uma cópia na própria conta precisa de um Wolfram ID e de um plano na Wolfram Cloud (veja abaixo).
 
-O contrato do modo *s* está em [`wolfram/CONTRATO-S.md`](wolfram/CONTRATO-S.md). O programa da API no repositório está em `wolfram/simulador-circuitos-api-v2.wl` e no notebook `wolfram/simulador-circuitos-api-v2.nb`. A versão em produção é a v7 (DC, AC e domínio *s*).
+O contrato do modo *s* está em [`wolfram/CONTRATO-S.md`](wolfram/CONTRATO-S.md). O programa da API no repositório está em `wolfram/simulador-circuitos-api-v2.wl` e no notebook `wolfram/simulador-circuitos-api-v2.nb`. A versão em produção é a v8 (DC, AC e domínio *s*, com parser seguro e limites).
 
 O site é publicado pelo fluxo [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), a cada push na `main`.
 
@@ -84,8 +84,10 @@ Isso é opcional. O caminho usual para o aluno é só usar o site.
 2. É preciso de um plano de nuvem:
    - O plano gratuito **Cloud Basic** permite publicar um `APIFunction` com `Permissions -> "Public"`, mas cada arquivo, deployment e API expira em 60 dias, há 5.000 Cloud Credits por mês, e o plano não se destina a uso institucional (aula ou pesquisa em grupo). Ver [restrições do Cloud Basic](https://support.wolfram.com/53990).
    - Planos pagos ou acesso acadêmico (por exemplo via [site license](https://www.wolfram.com/siteinfo/) da instituição, Wolfram|One ou Mathematica Online) mantêm os objetos sem essa expiração de 60 dias e incluem uma cota maior de créditos.
-3. Abra o notebook da API (no repositório: `wolfram/simulador-circuitos-api-v2.nb`; a versão de trabalho atual é a v7). Avalie a célula de definições e, em seguida, a célula de testes. Só então avalie a célula de `CloudDeploy`, com `Permissions -> "Public"`. O passo a passo está em [`wolfram/NOTA-DEPLOY.md`](wolfram/NOTA-DEPLOY.md).
+3. Abra o notebook da API (no repositório: `wolfram/simulador-circuitos-api-v2.nb`; a versão de trabalho atual é a v8). Avalie a célula de definições e, em seguida, a célula de testes. Só então avalie a célula de `CloudDeploy`, que publica `processCircuitSeguro` com `Permissions -> "Public"`. O passo a passo está em [`wolfram/NOTA-DEPLOY.md`](wolfram/NOTA-DEPLOY.md).
 4. Se for usar essa cópia no site, troque `API_URL` em `script.js` pelo URL do seu `CloudObject`.
+
+O script de publicação do fonte que está no ar está em [`wolfram/publicar-api-v2.wls`](wolfram/publicar-api-v2.wls).
 
 Cada chamada a uma API pública consome Cloud Credits da conta que a publicou (cerca de 1 crédito a cada 100 ms de cálculo). Se a cota acabar, é preciso esperar a renovação do período, comprar créditos extras ou mudar de plano; a API deixa de atender as requisições até haver créditos de novo.
 
