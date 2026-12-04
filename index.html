@@ -4,18 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laboratório PUB 2025 - Versão Master</title>
-    
-    <script>MathJax = {loader: {load: ['input/asciimath', 'input/tex', 'output/chtml', '[tex]/html']}, tex: {packages: {'[+]': ['html']}}, asciimath: {delimiters: [['`','`']]}};</script>
-    <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/startup.js"></script>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self' https://www.wolframcloud.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 
-    <link rel="stylesheet" href="styles.css?v=20261007-passos-breve">
+    <script src="mathjax-config.js?v=20261204-seguranca"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/startup.js" integrity="sha384-UVcpFIXsZQB7Ft3nmt5t8CvpYlTfLz4/rOFqgtsxn4RzaY1eC2oBe7rbjkgAPpXn" crossorigin="anonymous"></script>
+
+    <link rel="stylesheet" href="styles.css?v=20261204-seguranca">
 </head>
 <body>
 
     <!-- Dark Mode Toggle -->
     <div class="dark-mode-toggle">
         <label class="switch">
-            <input type="checkbox" id="darkModeSwitch" onchange="toggleDarkMode()">
+            <input type="checkbox" id="darkModeSwitch">
             <span class="slider"></span>
         </label>
         <span class="toggle-label"> Dark Mode</span>
@@ -183,8 +184,8 @@
     <div id="bannerRestaurarCircuito" class="banner-restaurar" role="alert" hidden>
         <p class="banner-msg">Encontramos um circuito salvo.</p>
         <div class="banner-actions">
-            <button type="button" class="banner-btn banner-btn-restaurar" onclick="onRestaurarCircuitoClick()">Restaurar</button>
-            <button type="button" class="banner-btn banner-btn-descartar" onclick="onDescartarCircuitoClick()">Descartar</button>
+            <button type="button" class="banner-btn banner-btn-restaurar" id="btnRestaurarCircuito">Restaurar</button>
+            <button type="button" class="banner-btn banner-btn-descartar" id="btnDescartarCircuito">Descartar</button>
         </div>
     </div>
 
@@ -223,7 +224,7 @@
             
             <label style="font-weight:bold; color:#3498db;">Biblioteca:</label>
             <div class="biblioteca-row">
-                <select class="example-select" id="exemplosSelect" onchange="carregarExemplo(this.value)">
+                <select class="example-select" id="exemplosSelect">
                     <option value="">-- Carregar Exemplo --</option>
                     <optgroup label="Resistivos (DC ou AC)">
                         <option value="divisor">Divisor de Tens&atilde;o (resistivo)</option>
@@ -247,14 +248,14 @@
                     </optgroup>
                     <optgroup id="exemplosCustomGroup" label="Meus circuitos" hidden></optgroup>
                 </select>
-                <button type="button" class="biblioteca-btn" id="btnSalvarExemplo" onclick="salvarCircuitoComoExemplo()" title="Salva o circuito atual na biblioteca local (apenas neste navegador)">+ Salvar atual</button>
-                <button type="button" class="biblioteca-btn biblioteca-btn-danger" id="btnRemoverExemplo" onclick="removerExemploCustomSelecionado()" title="Remove o exemplo personalizado selecionado" hidden>Apagar</button>
+                <button type="button" class="biblioteca-btn" id="btnSalvarExemplo" title="Salva o circuito atual na biblioteca local (apenas neste navegador)">+ Salvar atual</button>
+                <button type="button" class="biblioteca-btn biblioteca-btn-danger" id="btnRemoverExemplo" title="Remove o exemplo personalizado selecionado" hidden>Apagar</button>
             </div>
 
             <div class="control-group">
-                <button class="btn-add" style="background:#f1c40f; color:#333;" onclick="add('Resistor')">+ R</button>
-                <button class="btn-add" style="background:#e74c3c" onclick="add('VoltageSource')">+ V</button>
-                <button class="btn-add" style="background:#2ecc71" onclick="add('CurrentSource')">+ I</button>
+                <button type="button" class="btn-add" style="background:#f1c40f; color:#333;" data-add="Resistor">+ R</button>
+                <button type="button" class="btn-add" style="background:#e74c3c" data-add="VoltageSource">+ V</button>
+                <button type="button" class="btn-add" style="background:#2ecc71" data-add="CurrentSource">+ I</button>
                 <div class="control-group-dep">
                     <select id="selectTipoDependente" class="dep-select" aria-label="Tipo de fonte dependente">
                         <option value="VCVS">VCVS (E)</option>
@@ -262,11 +263,11 @@
                         <option value="CCVS">CCVS (H)</option>
                         <option value="CCCS">CCCS (F)</option>
                     </select>
-                    <button type="button" class="btn-add btn-add-dep" onclick="add(document.getElementById('selectTipoDependente').value)" aria-label="Adicionar fonte dependente">+</button>
+                    <button type="button" class="btn-add btn-add-dep" id="btnAddDependente" aria-label="Adicionar fonte dependente">+</button>
                 </div>
-                <button class="btn-add" style="background:#ff6b35" onclick="add('Capacitor')">+ C</button>
-                <button class="btn-add" style="background:#4a5568" onclick="add('Inductor')">+ L</button>
-                <button class="btn-add btn-add-trafo" onclick="add('Transformer')" title="Transformador ideal (4 terminais, raz&atilde;o N1/N2)">+ Trafo</button>
+                <button type="button" class="btn-add" style="background:#ff6b35" data-add="Capacitor">+ C</button>
+                <button type="button" class="btn-add" style="background:#4a5568" data-add="Inductor">+ L</button>
+                <button type="button" class="btn-add btn-add-trafo" data-add="Transformer" title="Transformador ideal (4 terminais, raz&atilde;o N1/N2)">+ Trafo</button>
             </div>
 
             <ul id="listaComponentes"></ul>
@@ -274,10 +275,11 @@
             <div id="painelAvisosTopologia" class="topologia-avisos" hidden></div>
 
             <div class="button-group">
-                <button class="btn-calc" id="btnAnalisarCompleto" onclick="calcular()" title="Resolve o circuito e abre a aba Resolução (atalho: Ctrl+Enter)"> Resolu&ccedil;&atilde;o do Circuito</button>
-                <button type="button" id="btnRenumerarNos" class="btn-utility" onclick="renumerarNos()" title="Reordena os n&oacute;s sequencialmente (1,2,3,...) sem alterar a topologia">Renumerar n&oacute;s</button>
-                <button class="btn-clear" onclick="limparTudo(); Placa.limpar();"> Limpar Tudo</button>
+                <button type="button" class="btn-calc" id="btnAnalisarCompleto" title="Resolve o circuito e abre a aba Resolução (atalho: Ctrl+Enter)"> Resolu&ccedil;&atilde;o do Circuito</button>
+                <button type="button" id="btnRenumerarNos" class="btn-utility" title="Reordena os n&oacute;s sequencialmente (1,2,3,...) sem alterar a topologia">Renumerar n&oacute;s</button>
+                <button type="button" class="btn-clear" id="btnLimparTudo"> Limpar Tudo</button>
             </div>
+            <button type="button" class="btn-apagar-dados" id="btnApagarDadosLocais">Apagar dados deste navegador</button>
             <div id="loading" class="loading" role="status" aria-live="polite">
                 <div class="loading-spinner" aria-hidden="true"></div>
                 <div class="loading-texto">
@@ -360,10 +362,10 @@
                     <div class="esq-header">
                         <h3 class="section-title">Esquemático do Circuito</h3>
                         <div class="esq-export-bar">
-                            <button type="button" class="esq-export-btn" onclick="baixarEsquematicoSvg()" title="Baixar como SVG (vetorial, ideal para edi&ccedil;&atilde;o)">
+                            <button type="button" class="esq-export-btn" id="btnBaixarSvg" title="Baixar como SVG (vetorial, ideal para edi&ccedil;&atilde;o)">
                                 <span class="esq-export-icon" aria-hidden="true">&#128229;</span> SVG
                             </button>
-                            <button type="button" class="esq-export-btn" onclick="baixarEsquematicoPng()" title="Baixar como PNG (imagem rasterizada, alta resolu&ccedil;&atilde;o)">
+                            <button type="button" class="esq-export-btn" id="btnBaixarPng" title="Baixar como PNG (imagem rasterizada, alta resolu&ccedil;&atilde;o)">
                                 <span class="esq-export-icon" aria-hidden="true">&#128229;</span> PNG
                             </button>
                         </div>
@@ -436,8 +438,8 @@
         </form>
     </dialog>
 
-    <script src="sdominio.js?v=20261007-passos-breve"></script>
-    <script src="script.js?v=20261007-passos-breve"></script>
-    <script src="placa.js?v=20261007-passos-breve"></script>
+    <script src="sdominio.js?v=20261204-seguranca"></script>
+    <script src="script.js?v=20261204-seguranca"></script>
+    <script src="placa.js?v=20261204-seguranca"></script>
 </body>
 </html>

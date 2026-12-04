@@ -482,7 +482,11 @@ function definirModoSimulacao(modo) {
 }
 
 function escapeAttr(s) {
-    return String(s ?? '').replace(/"/g, '&quot;').replace(/</g, '\u003c');
+    return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
 }
 
 function defaultValPorTipo(tipo, val) {
@@ -534,13 +538,13 @@ function buildFonteIndepValorHtml(tipo, val) {
     return `
     <span class="src-val-dc">
         <span class="label-val">Val</span>
-        <span class="val-input-wrapper"><input type="text" class="val-input val-input-dc" value="${escapeAttr(v)}" data-tipo="${tipo}"></span>
+        <span class="val-input-wrapper"><input type="text" class="val-input val-input-dc" value="${escapeAttr(v)}" data-tipo="${escapeAttr(tipo)}"></span>
     </span>
     <span class="src-val-ac">
         <span class="label-val">Módulo</span>
-        <span class="val-input-wrapper"><input type="text" class="val-input val-input-mod" value="${escapeAttr(v)}" data-tipo="${tipo}"></span>
+        <span class="val-input-wrapper"><input type="text" class="val-input val-input-mod" value="${escapeAttr(v)}" data-tipo="${escapeAttr(tipo)}"></span>
         <span class="label-val">Fase (°)</span>
-        <span class="val-input-wrapper"><input type="text" class="val-input val-input-fase" value="0" data-tipo="${tipo}"></span>
+        <span class="val-input-wrapper"><input type="text" class="val-input val-input-fase" value="0" data-tipo="${escapeAttr(tipo)}"></span>
     </span>
     <span class="src-val-s" data-laplace="degrau">
         <span class="label-val">Forma</span>
@@ -550,10 +554,10 @@ function buildFonteIndepValorHtml(tipo, val) {
             <option value="exponencial">Exponencial</option>
         </select>
         <span class="label-val">Amplitude</span>
-        <span class="val-input-wrapper"><input type="text" class="val-input val-input-amp" value="${escapeAttr(v)}" data-tipo="${tipo}" placeholder="número ou nome (ex.: v10)" autocomplete="off"></span>
+        <span class="val-input-wrapper"><input type="text" class="val-input val-input-amp" value="${escapeAttr(v)}" data-tipo="${escapeAttr(tipo)}" placeholder="número ou nome (ex.: v10)" autocomplete="off"></span>
         <span class="src-alpha">
             <span class="label-val">α</span>
-            <span class="val-input-wrapper"><input type="text" class="val-input val-input-alpha" value="1" data-tipo="${tipo}" placeholder="número ou nome (ex.: v10)" autocomplete="off"></span>
+            <span class="val-input-wrapper"><input type="text" class="val-input val-input-alpha" value="1" data-tipo="${escapeAttr(tipo)}" placeholder="número ou nome (ex.: v10)" autocomplete="off"></span>
         </span>
     </span>`;
 }
@@ -655,8 +659,8 @@ function add(tipo, nomeFixo=null, nosInput=null, val=null, alvo=null) {
     }
 
     let inputsNos = `
-        <input type="number" class="no-a" value="${nA}" min="0" style="width:35px" placeholder="no+">
-        <input type="number" class="no-b" value="${nB}" min="0" style="width:35px" placeholder="no-">`;
+        <input type="number" class="no-a" value="${escapeAttr(nA)}" min="0" style="width:35px" placeholder="no+">
+        <input type="number" class="no-b" value="${escapeAttr(nB)}" min="0" style="width:35px" placeholder="no-">`;
 
     if (tipo === 'VoltageSource') { label='V'; nome=`V${idx}`; }
     if (tipo === 'CurrentSource') { label='A'; nome=`I${idx}`; }
@@ -668,11 +672,11 @@ function add(tipo, nomeFixo=null, nosInput=null, val=null, alvo=null) {
         valLabel = 'Ganho';
         inputsNos = `
         <span style="font-size:0.7em; color:#9b59b6;">Out:</span>
-        <input type="number" class="no-a" value="${nA}" style="width:30px">
-        <input type="number" class="no-b" value="${nB}" style="width:30px">
+        <input type="number" class="no-a" value="${escapeAttr(nA)}" style="width:30px">
+        <input type="number" class="no-b" value="${escapeAttr(nB)}" style="width:30px">
         <span style="font-size:0.7em; color:#9b59b6;">In:</span>
-        <input type="number" class="no-c" value="${nC}" style="width:30px">
-        <input type="number" class="no-d" value="${nD}" style="width:30px">`;
+        <input type="number" class="no-c" value="${escapeAttr(nC)}" style="width:30px">
+        <input type="number" class="no-d" value="${escapeAttr(nD)}" style="width:30px">`;
     }
     if (tipo === 'VCCS') {
         label = 'G';
@@ -680,11 +684,11 @@ function add(tipo, nomeFixo=null, nosInput=null, val=null, alvo=null) {
         valLabel = 'Transcond.';
         inputsNos = `
         <span style="font-size:0.7em; color:#9b59b6;">Out:</span>
-        <input type="number" class="no-a" value="${nA}" style="width:30px">
-        <input type="number" class="no-b" value="${nB}" style="width:30px">
+        <input type="number" class="no-a" value="${escapeAttr(nA)}" style="width:30px">
+        <input type="number" class="no-b" value="${escapeAttr(nB)}" style="width:30px">
         <span style="font-size:0.7em; color:#9b59b6;">In:</span>
-        <input type="number" class="no-c" value="${nC}" style="width:30px">
-        <input type="number" class="no-d" value="${nD}" style="width:30px">`;
+        <input type="number" class="no-c" value="${escapeAttr(nC)}" style="width:30px">
+        <input type="number" class="no-d" value="${escapeAttr(nD)}" style="width:30px">`;
     }
     if (tipo === 'CCVS') {
         label = 'H';
@@ -692,8 +696,8 @@ function add(tipo, nomeFixo=null, nosInput=null, val=null, alvo=null) {
         valLabel = 'Transres.';
         inputsNos = `
         <span style="font-size:0.7em; color:#9b59b6;">Out:</span>
-        <input type="number" class="no-a" value="${nA}" style="width:30px">
-        <input type="number" class="no-b" value="${nB}" style="width:30px">
+        <input type="number" class="no-a" value="${escapeAttr(nA)}" style="width:30px">
+        <input type="number" class="no-b" value="${escapeAttr(nB)}" style="width:30px">
         <input type="text" class="alvo-comp" placeholder="Comp. Alvo (ex: R1)">`;
     }
     if (tipo === 'CCCS') {
@@ -702,8 +706,8 @@ function add(tipo, nomeFixo=null, nosInput=null, val=null, alvo=null) {
         valLabel = 'Ganho';
         inputsNos = `
         <span style="font-size:0.7em; color:#9b59b6;">Out:</span>
-        <input type="number" class="no-a" value="${nA}" style="width:30px">
-        <input type="number" class="no-b" value="${nB}" style="width:30px">
+        <input type="number" class="no-a" value="${escapeAttr(nA)}" style="width:30px">
+        <input type="number" class="no-b" value="${escapeAttr(nB)}" style="width:30px">
         <input type="text" class="alvo-comp" placeholder="Comp. Alvo (ex: R1)">`;
     }
     if (tipo === 'Transformer') {
@@ -715,18 +719,18 @@ function add(tipo, nomeFixo=null, nosInput=null, val=null, alvo=null) {
         if (nC === 1 && nD === 0) { nC = 2; nD = 0; }
         inputsNos = `
         <span class="trafo-comp-label trafo-comp-label--pri">Pri</span>
-        <input type="number" class="no-a trafo-comp-no trafo-comp-no--pri" value="${nA}" min="0" style="width:30px" placeholder="+">
-        <input type="number" class="no-b trafo-comp-no trafo-comp-no--pri" value="${nB}" min="0" style="width:30px" placeholder="-">
+        <input type="number" class="no-a trafo-comp-no trafo-comp-no--pri" value="${escapeAttr(nA)}" min="0" style="width:30px" placeholder="+">
+        <input type="number" class="no-b trafo-comp-no trafo-comp-no--pri" value="${escapeAttr(nB)}" min="0" style="width:30px" placeholder="-">
         <span class="trafo-comp-label trafo-comp-label--sec">Sec</span>
-        <input type="number" class="no-c trafo-comp-no trafo-comp-no--sec" value="${nC}" min="0" style="width:30px" placeholder="+">
-        <input type="number" class="no-d trafo-comp-no trafo-comp-no--sec" value="${nD}" min="0" style="width:30px" placeholder="-">`;
+        <input type="number" class="no-c trafo-comp-no trafo-comp-no--sec" value="${escapeAttr(nC)}" min="0" style="width:30px" placeholder="+">
+        <input type="number" class="no-d trafo-comp-no trafo-comp-no--sec" value="${escapeAttr(nD)}" min="0" style="width:30px" placeholder="-">`;
     }
 
     const defVal = defaultValPorTipo(tipo, val);
     let valorSecaoHtml = `
         <span style="font-size:0.8em; color:#999; margin-left:5px">${valLabel}</span>
         <span class="val-input-wrapper">
-            <input type="text" class="val-input" value="${escapeAttr(defVal)}" data-tipo="${tipo}">
+            <input type="text" class="val-input" value="${escapeAttr(defVal)}" data-tipo="${escapeAttr(tipo)}">
         </span>`;
     if (tipo === 'VoltageSource' || tipo === 'CurrentSource') {
         valorSecaoHtml = buildFonteIndepValorHtml(tipo, val);
@@ -738,11 +742,11 @@ function add(tipo, nomeFixo=null, nosInput=null, val=null, alvo=null) {
     const btnRelacionarStyle = (tipo === 'Transformer') ? 'display:none;' : '';
     li.innerHTML = `
         <span class="comp-badge">${label}</span>
-        <input type="text" class="nome-comp" value="${nomeFixo || nome}" style="width:50px; font-weight:bold;">
+        <input type="text" class="nome-comp" value="${escapeAttr(nomeFixo || nome)}" style="width:50px; font-weight:bold;">
         <div class="nodes-group">${inputsNos}</div>
         ${valorSecaoHtml}
-        <button type="button" class="btn-relacionar" onclick="abrirDialogoRelacionar(this.parentElement)" title="Adicionar componente relacionado (s\u00e9rie / paralelo)" aria-label="Adicionar componente em s\u00e9rie ou paralelo" style="${btnRelacionarStyle}">+</button>
-        <button class="btn-del" onclick="removerComponente(this.parentElement)">×</button>
+        <button type="button" class="btn-relacionar" title="Adicionar componente relacionado (série / paralelo)" aria-label="Adicionar componente em série ou paralelo" style="${btnRelacionarStyle}">+</button>
+        <button type="button" class="btn-del" aria-label="Remover componente">×</button>
     `;
     lista.appendChild(li);
     aplicarTooltipsComponente(li);
@@ -1024,7 +1028,7 @@ function validarAntesEnvio() {
         erros.push(
             `Malha eletricamente isolada do GND (nó${nos.length > 1 ? 's' : ''} ${lista}). ` +
             `Em circuitos com transformador ideal, o secundário precisa de uma referência de terra: ` +
-            `conecte um dos seus nós ao nó <code>0</code> (GND).`
+            `conecte um dos seus nós ao nó 0 (GND).`
         );
     });
 
@@ -1468,7 +1472,7 @@ function renderOndasTemporais(resultados, container) {
             <input type="checkbox" class="onda-toggle" ${checked ? 'checked' : ''} aria-label="Mostrar/ocultar ${escapeXml(o.local)}"/>
             <span class="fasor-legend-dot" style="background:${color}"></span>
             <span class="fasor-legend-name">${escapeXml(o.local)}</span>
-            <span class="fasor-legend-val">${mantissa}${prefix ? ' ' + prefix : ''} ${trig}(ωt + ${fase}°) ${o.unidade}</span>
+            <span class="fasor-legend-val">${mantissa}${prefix ? ' ' + prefix : ''} ${trig}(ωt + ${fase}°) ${escapeXml(o.unidade)}</span>
         </label>`;
     };
     const legV = fasores.filter(o => o.tipo === 'V').map(o => itemLeg(o, corV)).join('');
@@ -1883,7 +1887,7 @@ function renderPainelImpedancias(container) {
     passivos.forEach(c => {
         const z = _impedanciaCompPassivo(c, omega);
         if (!z) {
-            rows += `<tr><td><strong>${escapeXml(c.nome)}</strong></td><td>${c.tipo}</td><td colspan="4" class="z-invalido">valor inválido</td></tr>`;
+            rows += `<tr><td><strong>${escapeXml(c.nome)}</strong></td><td>${escapeXml(c.tipo)}</td><td colspan="4" class="z-invalido">valor inválido</td></tr>`;
             return;
         }
         let polarStr, rectStr;
@@ -1895,9 +1899,9 @@ function renderPainelImpedancias(container) {
             <tr>
                 <td><strong>${escapeXml(c.nome)}</strong></td>
                 <td>${z.simbolo} = ${escapeXml(c.valor || '?')}</td>
-                <td><code class="z-formula">${z.formula}</code></td>
-                <td><span class="z-polar">${polarStr}</span></td>
-                <td><span class="z-rect">${rectStr}</span></td>
+                <td><code class="z-formula">${escapeXml(z.formula)}</code></td>
+                <td><span class="z-polar">${escapeXml(polarStr)}</span></td>
+                <td><span class="z-rect">${escapeXml(rectStr)}</span></td>
                 <td class="z-diagrama-cell">${diagrama}</td>
             </tr>`;
     });
@@ -2124,7 +2128,7 @@ function htmlFormulaMNA(eq, usarTex, modoS, nomesInc) {
         : eq;
     if (usarTex) return `<div class="formula mna-formula">\\[ ${escaparHtmlTex(texEq)} \\]</div>`;
     if (modoS) return `<div class="formula mna-formula"><code>${escapeXml(eq)}</code></div>`;
-    return `<div class="formula mna-formula">\` ${formatarEquacaoMNA(eq)} \`</div>`;
+    return `<div class="formula mna-formula">\` ${escapeXml(formatarEquacaoMNA(eq))} \`</div>`;
 }
 
 function renderCardEquacoesMNA(dados, listaComp, opts = {}) {
@@ -2155,8 +2159,8 @@ function renderCardEquacoesMNA(dados, listaComp, opts = {}) {
         kcl.forEach(({ no, eq }) => {
             html += `<div class="mna-no-bloco">
                 <div class="mna-no-cabecalho">
-                    <span class="mna-no-badge">Nó ${no}</span>
-                    <span class="mna-no-legenda">tensão desconhecida <code>v(${no})</code></span>
+                    <span class="mna-no-badge">Nó ${escapeXml(no)}</span>
+                    <span class="mna-no-legenda">tensão desconhecida <code>v(${escapeXml(no)})</code></span>
                 </div>
                 ${htmlFormulaMNA(eq, usarTex, modoS, nomesInc)}
             </div>`;
@@ -2170,15 +2174,18 @@ function renderCardEquacoesMNA(dados, listaComp, opts = {}) {
             <p class="mna-secao-hint">Relação entre tensões nos terminais e corrente de cada elemento (Ohm, fontes, reatâncias, transformador…).</p>
             <div class="mna-comp-lista">`;
         constitutivas.forEach(({ id, tipo, eqs }) => {
-            const tipoLabel = (tipo && MNA_TIPO_LABEL[tipo]) ? MNA_TIPO_LABEL[tipo] : '';
+            const tipoLabel = (tipo && MNA_TIPO_LABEL[tipo]) ? MNA_TIPO_LABEL[tipo] : (tipo ? String(tipo) : '');
             const comp = (listaComp || []).find(c => c.Componente === id);
             const nosTxt = comp && Array.isArray(comp.Nos)
-                ? `nós ${comp.Nos.join(' → ')}`
+                ? `nós ${comp.Nos.map(n => escapeXml(n)).join(' → ')}`
                 : '';
-            const meta = [tipoLabel, nosTxt].filter(Boolean).join(' · ');
+            const metaPartes = [];
+            if (tipoLabel) metaPartes.push(escapeXml(tipoLabel));
+            if (nosTxt) metaPartes.push(nosTxt);
+            const meta = metaPartes.join(' · ');
             html += `<div class="mna-comp-bloco">
                 <div class="mna-comp-cabecalho">
-                    <span class="mna-comp-badge">${id}</span>
+                    <span class="mna-comp-badge">${escapeXml(id)}</span>
                     ${meta ? `<span class="mna-comp-meta">${meta}</span>` : ''}
                 </div>`;
             eqs.forEach(eq => {
@@ -2305,7 +2312,7 @@ function drawPhasorPlot(fasores, cor, titulo) {
         const lx = x2 + offset * Math.cos(rad);
         const ly = y2 - offset * Math.sin(rad);
         const anchor = Math.cos(rad) > 0.3 ? 'start' : (Math.cos(rad) < -0.3 ? 'end' : 'middle');
-        tipLabels.push(`<text class="fasor-tip" data-fasor-key="${escapeXml(key)}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" font-size="12" fill="${cor}" font-weight="700" text-anchor="${anchor}" dominant-baseline="middle" paint-order="stroke" stroke="var(--bg-card)" stroke-width="3">${f.local}</text>`);
+        tipLabels.push(`<text class="fasor-tip" data-fasor-key="${escapeXml(key)}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" font-size="12" fill="${cor}" font-weight="700" text-anchor="${anchor}" dominant-baseline="middle" paint-order="stroke" stroke="var(--bg-card)" stroke-width="3">${escapeXml(f.local)}</text>`);
     });
     parts.push(tipLabels.join(''));
 
@@ -2359,8 +2366,8 @@ function renderFasorial(resultados, container) {
         return `<label class="fasor-legend-item" data-fasor-key="${escapeXml(key)}" data-fasor-tipo="${f.tipo}">
             <input type="checkbox" class="fasor-toggle" ${checked ? 'checked' : ''} aria-label="Mostrar/ocultar fasor ${escapeXml(f.local)}"/>
             <span class="fasor-legend-dot" style="background:${cor}"></span>
-            <span class="fasor-legend-name">${f.local}</span>
-            <span class="fasor-legend-val">${mantissa} ∠ ${fase}° ${prefix}${f.unidade || ''}</span>
+            <span class="fasor-legend-name">${escapeXml(f.local)}</span>
+            <span class="fasor-legend-val">${mantissa} ∠ ${fase}° ${prefix}${escapeXml(f.unidade || '')}</span>
         </label>`;
     };
 
@@ -2591,7 +2598,7 @@ async function calcular() {
             <h3 class="section-title">Erros de Validação</h3>
             <p><strong>Corrija os seguintes erros antes de calcular:</strong></p>
             <ul style="margin:10px 0; padding-left:20px;">
-                ${validacao.erros.map(erro => `<li>${erro}</li>`).join('')}
+                ${validacao.erros.map(erro => `<li>${escapeXml(erro)}</li>`).join('')}
             </ul>
         </div>`;
         return;
@@ -2650,11 +2657,11 @@ async function calcular() {
             let html = `<div class="card card-superposicao"><h3 class="section-title">3. Superposição</h3><div class="super-container">`;
             const deslocSuper = deslocFaseConvencao();
             dados.Superposicao.forEach(passo => {
-                html += `<div class="super-card"><div class="didactic-text">Fonte Ativa: <strong>${passo.FonteAtiva}</strong></div>`;
+                html += `<div class="super-card"><div class="didactic-text">Fonte Ativa: <strong>${escapeXml(passo.FonteAtiva)}</strong></div>`;
                 passo.ResultadosParciais.forEach((res, idx) => {
                      let no = dados.NosLista[idx];
                      const f = formatarResultadoEng(res, 'V', deslocSuper);
-                     html += `<div class="formula" style="font-size:1em;">\` v_${no} = ${f.valor} " ${f.unidade}" \`</div>`;
+                     html += `<div class="formula" style="font-size:1em;">\` v_${escapeXml(no)} = ${escapeXml(f.valor)} " ${escapeXml(f.unidade)}" \`</div>`;
                 });
                 html += `</div>`;
             });
@@ -2686,7 +2693,7 @@ async function calcular() {
                 const f = formatarResultadoEng(r.ValorNumerico, r.Unidade, desloc);
                 const tip = _gerarTooltipUnidadesAlternativas(r.ValorNumerico, r.Unidade, desloc);
                 const tipAttr = tip ? ` title="${escapeAttr(tip)}"` : '';
-                html += `<div class="resultado-linha"><strong>${r.Local}:</strong><div class="numeric-result"${tipAttr}>= ${f.valor} ${f.unidade}</div></div>`;
+                html += `<div class="resultado-linha"><strong>${escapeXml(r.Local)}:</strong><div class="numeric-result"${tipAttr}>= ${escapeXml(f.valor)} ${escapeXml(f.unidade)}</div></div>`;
             });
             divRes.innerHTML += html + `</div>`;
         }
@@ -2702,7 +2709,7 @@ async function calcular() {
                  html += `<p style="color:#999;">Topologia simples ou linear (sem laços fundamentais detectados).</p>`;
             } else {
                 dados.Malhas.forEach((malha, idx) => {
-                    html += `<div style="background:#f9f9f9; padding:10px; margin-bottom:10px; border-radius:5px;"><strong>Malha ${idx + 1}:</strong> <span style="font-size:0.9em">${malha.Descricao}</span><div class="formula">\` \\sum V = ${malha.Equacao} \`</div></div>`;
+                    html += `<div style="background:#f9f9f9; padding:10px; margin-bottom:10px; border-radius:5px;"><strong>Malha ${idx + 1}:</strong> <span style="font-size:0.9em">${escapeXml(malha.Descricao)}</span><div class="formula">\` \\sum V = ${escapeXml(malha.Equacao)} \`</div></div>`;
                 });
             }
             divRes.innerHTML += html + `</div>`;
@@ -2710,7 +2717,7 @@ async function calcular() {
         renderMathJaxSafe();
     } catch (e) {
         _desativarLoading(load);
-        divRes.innerHTML = `<div class="card card-erro"><h3 class="section-title">Erro</h3><p>${e.message}</p></div>`;
+        divRes.innerHTML = `<div class="card card-erro"><h3 class="section-title">Erro</h3><p>${escapeXml(e.message)}</p></div>`;
     }
 }
 
@@ -4660,8 +4667,8 @@ function baixarEsquematicoPng() {
     const out = exportarSvgString();
     if (!out) { alert('Adicione componentes para gerar o esquemático.'); return; }
     const scale = 2;
-    const blob = new Blob([out.svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+    // data: cabe em img-src. blob: seria bloqueado pela CSP e o PNG não saía.
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(out.svg);
     const img = new Image();
     img.onload = () => {
         const canvas = document.createElement('canvas');
@@ -4671,13 +4678,11 @@ function baixarEsquematicoPng() {
         ctx.scale(scale, scale);
         ctx.drawImage(img, 0, 0);
         canvas.toBlob(b => {
-            URL.revokeObjectURL(url);
             if (b) baixarBlob(b, nomeArquivoExport('png'));
             else alert('Falha ao gerar o PNG.');
         }, 'image/png');
     };
     img.onerror = () => {
-        URL.revokeObjectURL(url);
         alert('Falha ao gerar o PNG. Use o SVG.');
     };
     img.src = url;
@@ -5134,6 +5139,28 @@ function _atualizarBotaoApagarExemplo() {
     btn.hidden = !String(select.value || '').startsWith('custom:');
 }
 
+const CHAVES_LOCAL_STORAGE = [
+    'simModo',
+    'simModoAc',
+    'darkMode',
+    'simConvencaoSeno',
+    'simAjudaConvencoesOpen',
+    'circuitoSalvo',
+    'simulador-circuitos:ondas-toggles',
+    'simulador-circuitos:fasor-toggles',
+    'simulador-circuitos:biblioteca-custom',
+    'simulador-circuitos:placa'
+];
+
+function apagarDadosDesteNavegador() {
+    const ok = confirm('Apagar os dados deste site neste navegador? Isso remove o circuito salvo, a placa, os exemplos pessoais, o tema e as preferências.');
+    if (!ok) return;
+    try {
+        CHAVES_LOCAL_STORAGE.forEach(chave => localStorage.removeItem(chave));
+    } catch (e) { /* armazenamento indisponível */ }
+    location.reload();
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     const darkMode = localStorage.getItem('darkMode');
     const switchElement = document.getElementById('darkModeSwitch');
@@ -5143,6 +5170,57 @@ document.addEventListener('DOMContentLoaded', function() {
         if (switchElement) {
             switchElement.checked = true;
         }
+    }
+    if (switchElement) switchElement.addEventListener('change', toggleDarkMode);
+
+    const btnRestaurar = document.getElementById('btnRestaurarCircuito');
+    if (btnRestaurar) btnRestaurar.addEventListener('click', onRestaurarCircuitoClick);
+    const btnDescartar = document.getElementById('btnDescartarCircuito');
+    if (btnDescartar) btnDescartar.addEventListener('click', onDescartarCircuitoClick);
+
+    document.querySelectorAll('button[data-add]').forEach(btn => {
+        btn.addEventListener('click', () => add(btn.dataset.add));
+    });
+    const btnDep = document.getElementById('btnAddDependente');
+    if (btnDep) {
+        btnDep.addEventListener('click', () => {
+            const sel = document.getElementById('selectTipoDependente');
+            if (sel) add(sel.value);
+        });
+    }
+    const btnCalc = document.getElementById('btnAnalisarCompleto');
+    if (btnCalc) btnCalc.addEventListener('click', () => calcular());
+    const btnRenumerar = document.getElementById('btnRenumerarNos');
+    if (btnRenumerar) btnRenumerar.addEventListener('click', () => renumerarNos());
+    const btnLimpar = document.getElementById('btnLimparTudo');
+    if (btnLimpar) {
+        btnLimpar.addEventListener('click', () => {
+            limparTudo();
+            if (window.Placa && typeof window.Placa.limpar === 'function') window.Placa.limpar();
+        });
+    }
+    const btnSvg = document.getElementById('btnBaixarSvg');
+    if (btnSvg) btnSvg.addEventListener('click', () => baixarEsquematicoSvg());
+    const btnPng = document.getElementById('btnBaixarPng');
+    if (btnPng) btnPng.addEventListener('click', () => baixarEsquematicoPng());
+    const btnApagarDados = document.getElementById('btnApagarDadosLocais');
+    if (btnApagarDados) btnApagarDados.addEventListener('click', apagarDadosDesteNavegador);
+    const btnSalvarExemplo = document.getElementById('btnSalvarExemplo');
+    if (btnSalvarExemplo) btnSalvarExemplo.addEventListener('click', () => salvarCircuitoComoExemplo());
+    const btnRemoverExemplo = document.getElementById('btnRemoverExemplo');
+    if (btnRemoverExemplo) btnRemoverExemplo.addEventListener('click', () => removerExemploCustomSelecionado());
+
+    const listaComp = document.getElementById('listaComponentes');
+    if (listaComp) {
+        listaComp.addEventListener('click', (ev) => {
+            const rel = ev.target.closest && ev.target.closest('.btn-relacionar');
+            if (rel && listaComp.contains(rel)) {
+                abrirDialogoRelacionar(rel.parentElement);
+                return;
+            }
+            const del = ev.target.closest && ev.target.closest('.btn-del');
+            if (del && listaComp.contains(del)) removerComponente(del.parentElement);
+        });
     }
 
     try {
@@ -5193,7 +5271,10 @@ document.addEventListener('DOMContentLoaded', function() {
     _popularBibliotecaCustomDropdown();
     const selectExemplos = document.getElementById('exemplosSelect');
     if (selectExemplos) {
-        selectExemplos.addEventListener('change', _atualizarBotaoApagarExemplo);
+        selectExemplos.addEventListener('change', () => {
+            _atualizarBotaoApagarExemplo();
+            carregarExemplo(selectExemplos.value);
+        });
     }
 
     const estadoSalvo = lerEstadoSalvo();
