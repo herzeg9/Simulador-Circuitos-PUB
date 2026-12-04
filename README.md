@@ -87,6 +87,8 @@ Isso é opcional. O caminho usual para o aluno é só usar o site.
 3. Abra o notebook da API (no repositório: `wolfram/simulador-circuitos-api-v2.nb`; a versão de trabalho atual é a v7). Avalie a célula de definições e, em seguida, a célula de testes. Só então avalie a célula de `CloudDeploy`, com `Permissions -> "Public"`. O passo a passo está em [`wolfram/NOTA-DEPLOY.md`](wolfram/NOTA-DEPLOY.md).
 4. Se for usar essa cópia no site, troque `API_URL` em `script.js` pelo URL do seu `CloudObject`.
 
+O script de publicação do fonte que está no ar está em [`wolfram/publicar-api-v2.wls`](wolfram/publicar-api-v2.wls).
+
 Cada chamada a uma API pública consome Cloud Credits da conta que a publicou (cerca de 1 crédito a cada 100 ms de cálculo). Se a cota acabar, é preciso esperar a renovação do período, comprar créditos extras ou mudar de plano; a API deixa de atender as requisições até haver créditos de novo.
 
 Depois de editar o `.wl`, o notebook do repositório pode ser regenerado com:
