@@ -4667,8 +4667,8 @@ function baixarEsquematicoPng() {
     const out = exportarSvgString();
     if (!out) { alert('Adicione componentes para gerar o esquemático.'); return; }
     const scale = 2;
-    const blob = new Blob([out.svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+    // data: cabe em img-src. blob: seria bloqueado pela CSP e o PNG não saía.
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(out.svg);
     const img = new Image();
     img.onload = () => {
         const canvas = document.createElement('canvas');
@@ -4678,13 +4678,11 @@ function baixarEsquematicoPng() {
         ctx.scale(scale, scale);
         ctx.drawImage(img, 0, 0);
         canvas.toBlob(b => {
-            URL.revokeObjectURL(url);
             if (b) baixarBlob(b, nomeArquivoExport('png'));
             else alert('Falha ao gerar o PNG.');
         }, 'image/png');
     };
     img.onerror = () => {
-        URL.revokeObjectURL(url);
         alert('Falha ao gerar o PNG. Use o SVG.');
     };
     img.src = url;
@@ -5207,6 +5205,10 @@ document.addEventListener('DOMContentLoaded', function() {
     if (btnPng) btnPng.addEventListener('click', () => baixarEsquematicoPng());
     const btnApagarDados = document.getElementById('btnApagarDadosLocais');
     if (btnApagarDados) btnApagarDados.addEventListener('click', apagarDadosDesteNavegador);
+    const btnSalvarExemplo = document.getElementById('btnSalvarExemplo');
+    if (btnSalvarExemplo) btnSalvarExemplo.addEventListener('click', () => salvarCircuitoComoExemplo());
+    const btnRemoverExemplo = document.getElementById('btnRemoverExemplo');
+    if (btnRemoverExemplo) btnRemoverExemplo.addEventListener('click', () => removerExemploCustomSelecionado());
 
     const listaComp = document.getElementById('listaComponentes');
     if (listaComp) {
