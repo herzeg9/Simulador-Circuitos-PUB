@@ -1163,6 +1163,10 @@
             novos.condicaoInicial = String(dados.get('condicaoInicial') || '').trim();
         }
         if (novos.valor && validarValorNegativo(c.tipo, novos.valor)) return 'Este componente não aceita valor negativo.';
+        if (novos.valor && typeof validarValorZeroComponente === 'function') {
+            const msgZero = validarValorZeroComponente(c.tipo, novos.valor, typeof getModoSimulacao === 'function' ? getModoSimulacao() : 'DC');
+            if (msgZero) return msgZero;
+        }
         c.nome = nome;
         Object.assign(c, novos);
         return null;

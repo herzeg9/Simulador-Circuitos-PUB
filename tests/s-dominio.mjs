@@ -190,6 +190,12 @@ console.log('Resposta s v3');
     verificar('sem Caracteristica não há seção', htmlCaracteristicaDominioS(null) === '' && htmlCaracteristicaDominioS(undefined) === '');
     const instavel = htmlCaracteristicaDominioS({ DeterminanteTeX: 's-1', Ordem: 1, Estavel: false, Polos: [], ConstantesDeTempo: [] });
     verificar('instável', instavel.includes('Instável') && !instavel.includes('>Estável<'));
+    const marginal = htmlCaracteristicaDominioS({ DeterminanteTeX: 's^2+4', Ordem: 2, Estavel: false, Estabilidade: 'marginalmente estável', Regime: 'não amortecido', Polos: [], ConstantesDeTempo: [] });
+    verificar('marca marginalmente estável em 3 estados', marginal.includes('Marginalmente estável') && !marginal.includes('<li>Instável</li>'));
+    const est3 = htmlCaracteristicaDominioS({ DeterminanteTeX: 's+2', Ordem: 1, Estavel: true, Estabilidade: 'estável', Polos: [], ConstantesDeTempo: [] });
+    verificar('marca estável em 3 estados', est3.includes('<li>Estável</li>'));
+    const inst3 = htmlCaracteristicaDominioS({ DeterminanteTeX: 's^2', Ordem: 2, Estavel: false, Estabilidade: 'instável', Polos: [], ConstantesDeTempo: [] });
+    verificar('marca instável em 3 estados', inst3.includes('<li>Instável</li>'));
     const impulso = htmlResultadosDominioS({
         Resultados: [{
             Local: 'Nó 1',
@@ -248,6 +254,11 @@ console.log('Passos da MNA');
     verificar('textos curtos', html.includes('Tensões de nó (terra = nó 0)') && html.includes('F1 usa') && html.includes('I_{L1}') && html.includes('Frações parciais') && !html.includes('Conferência com as respostas') && !html.includes('multiplicidade 2) —'));
     verificar('regras do tempo', html.includes('class="s-regras"') && html.includes('\\tfrac{t^k}{k!}e^{pt}') && html.includes('\\delta(t)'));
     verificar('nota curta da fonte dependente', html.includes('CCCS/VCCS') && html.includes('s-info'));
+    const semDependente = htmlPassosDominioS([
+        { Titulo: '0. Convenção de sinais', Texto: 'Convenção do site: ... Para fontes dependentes de corrente (CCCS/VCCS), Valor positivo = corrente de Nos[1] para Nos[2].', TeX: [] },
+        { Titulo: '4. Forma matricial M(s)·x = b', Texto: 'Simbólica', TeX: ['\\begin{pmatrix} 1 \\end{pmatrix}'], Valores: ['G1 = 1'] }
+    ]);
+    verificar('sem fonte dependente não exibe nota s-info', !semDependente.includes('s-info'));
     verificar('TeX em display math', html.includes('\\[ \\begin{pmatrix}'));
     verificar('matriz num scroll horizontal', html.includes('class="s-passo-tex-scroll"') && html.includes('\\begin{pmatrix}'));
     verificar('alterna simbólico e numérico', html.includes('>Simbólico<') && html.includes('>Numérico<') && html.includes('data-forma-bloco="numerico" hidden'));
