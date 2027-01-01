@@ -302,6 +302,10 @@ function limparTudo() {
     const lista = document.getElementById('listaComponentes');
     lista.innerHTML = "";
     idCounter = 1;
+    const resAntigo = document.getElementById('resultado');
+    if (resAntigo) resAntigo.innerHTML = "";
+    const selEx = document.getElementById('exemplosSelect');
+    if (selEx) selEx.value = "";
     try { localStorage.removeItem(_STORAGE_KEY_CIRCUITO); } catch (e) { /* ignore */ }
 }
 
@@ -1020,6 +1024,50 @@ function mensagensValidacaoDominioS(itens) {
 }
 
 /**
+ * Erros de topologia que impedem a resolução, em texto puro.
+ * Espelha os erros do painel `validarTopologia` (nomes duplicados, terminais
+ * idênticos fora do GND, Alvo de CCVS/CCCS ausente ou inexistente).
+ * @returns {string[]}
+ */
+function errosTopologiaAtual() {
+    const items = Array.from(document.querySelectorAll('.comp-item'));
+    const erros = [];
+    const nomeDe = it => (it.querySelector('.nome-comp')?.value || '').trim();
+    const vistos = new Set();
+    const dup = new Set();
+    items.forEach(it => {
+        const nome = nomeDe(it);
+        if (!nome) return;
+        if (vistos.has(nome)) dup.add(nome);
+        vistos.add(nome);
+    });
+    dup.forEach(nome => erros.push(`Nome duplicado: ${nome}. Cada componente precisa de um nome único.`));
+    items.forEach(it => {
+        if (it.dataset.tipo === 'Transformer') return;
+        const a = parseInt(it.querySelector('.no-a')?.value, 10);
+        const b = parseInt(it.querySelector('.no-b')?.value, 10);
+        if (!Number.isFinite(a) || !Number.isFinite(b)) return;
+        if (a === b && a !== 0) {
+            erros.push(`${nomeDe(it) || '?'} tem terminais idênticos (curto interno no nó ${a}).`);
+        }
+    });
+    items.forEach(it => {
+        const tipo = it.dataset.tipo;
+        if (tipo !== 'CCVS' && tipo !== 'CCCS') return;
+        const nome = nomeDe(it) || '?';
+        const alvoEl = it.querySelector('.alvo-comp');
+        const alvo = alvoEl ? alvoEl.value.trim() : '';
+        if (!alvo) {
+            erros.push(`${nome} está sem o componente de Alvo (corrente de referência).`);
+            return;
+        }
+        const existe = items.some(o => o !== it && nomeDe(o) === alvo);
+        if (!existe) erros.push(`${nome} referencia ${alvo}, mas esse componente não existe.`);
+    });
+    return erros;
+}
+
+/**
  * Valida todos os componentes antes de enviar para a API.
  * Verifica se há valores negativos em Resistências ou Capacitâncias.
  * No modo s, também exige v(0)/i(0) e referência de controle resolvida.
@@ -1080,10 +1128,50 @@ function validarAntesEnvio() {
         const lista = nos.join(', ');
         erros.push(
             `Malha eletricamente isolada do GND (nó${nos.length > 1 ? 's' : ''} ${lista}). ` +
-            `Em circuitos com transformador ideal, o secundário precisa de uma referência de terra: ` +
-            `conecte um dos seus nós ao nó 0 (GND).`
+            `Conecte essa parte do circuito ao nó 0 (GND). Se houver transformador ideal, ` +
+            `o secundário precisa de uma referência de terra.`
         );
     });
+
+    // Auditoria estrutural: nós vazios ou inválidos eram enviados como null e a
+    // API respondia "Falha interna ao montar a resposta".
+    itensArr.forEach(item => {
+        const nos = lerNosItem(item);
+        if (nos.some(n => !Number.isInteger(n) || n < 0)) {
+            const nomeC = (item.querySelector('.nome-comp')?.value || '').trim() || 'Componente';
+            erros.push(`${nomeC}: nó vazio ou inválido. Use números inteiros a partir de 0 (0 = GND).`);
+            ['.no-a', '.no-b', '.no-c', '.no-d'].forEach(sel => {
+                const el = item.querySelector(sel);
+                if (!el) return;
+                const t = String(el.value ?? '').trim();
+                const n = Number(t);
+                if (!(t !== '' && Number.isInteger(n) && n >= 0)) el.classList.add('error');
+            });
+        }
+    });
+
+    // Auditoria estrutural: valor em branco era enviado como o nome do componente
+    // (ex.: "R1"), e a API respondia que o nome não é um número válido.
+    itensArr.forEach(item => {
+        const tipo = item.dataset.tipo;
+        if (!tipo || tipo === 'Transformer' || tipo === 'GND') return;
+        const fonteIndep = tipo === 'VoltageSource' || tipo === 'CurrentSource';
+        const modoAtual = getModoSimulacao();
+        let input = null;
+        if (fonteIndep && modoAtual === 'S') input = item.querySelector('.val-input-amp');
+        else if (fonteIndep && modoAtual === 'AC') input = item.querySelector('.val-input-mod');
+        else if (fonteIndep) input = item.querySelector('.val-input-dc');
+        else input = item.querySelector('.val-input');
+        if (input && input.value.trim() === '') {
+            const nomeC = (item.querySelector('.nome-comp')?.value || '').trim() || 'Componente';
+            erros.push(`${nomeC}: valor em branco. Informe o valor do componente.`);
+            input.classList.add('error');
+        }
+    });
+
+    // Auditoria estrutural: erros de topologia (nome duplicado, curto interno,
+    // Alvo inexistente) apareciam no painel, mas o envio seguia mesmo assim.
+    errosTopologiaAtual().forEach(msg => erros.push(msg));
 
     if (getModoSimulacao() === 'S') {
         erros.push(...mensagensValidacaoDominioS(itensArr));
@@ -2638,6 +2726,28 @@ function avisoApiSemDominioS() {
     </div>`;
 }
 
+/**
+ * Explicação em linguagem de circuito para mensagens genéricas da API.
+ * @param {string} msg
+ * @returns {string}
+ */
+function dicaErroServidor(msg) {
+    const m = String(msg || '');
+    if (/Sistema singular/i.test(m)) {
+        return 'O circuito não tem solução única. Causas comuns: fontes de tensão em paralelo ou em laço com valores incompatíveis, fonte de tensão em curto, fonte de corrente com um terminal sem caminho de volta (em série com nada) ou duas fontes de corrente em série com valores diferentes.';
+    }
+    if (/Falha na resolução da matriz/i.test(m)) {
+        return 'O sistema de equações não pôde ser resolvido. Verifique se há resistor de 0 Ω em paralelo com uma fonte de tensão, fontes de tensão iguais em paralelo ou parte do circuito sem referência ao GND.';
+    }
+    if (/Falha nas equações dos componentes/i.test(m)) {
+        return 'Algum componente gerou uma equação inválida. Verifique valores iguais a zero: em AC e no modo s, capacitor de 0 F; em AC, frequência 0 Hz com capacitor.';
+    }
+    if (/Falha interna ao montar a resposta/i.test(m)) {
+        return 'A resposta não pôde ser montada. Confira se todos os nós estão preenchidos com números inteiros a partir de 0.';
+    }
+    return '';
+}
+
 async function calcular() {
     const divRes = document.getElementById('resultado');
     const load = document.getElementById('loading');
@@ -2676,12 +2786,32 @@ async function calcular() {
 
     try {
         const resp = await fetch(API_URL, { method: "POST", body: formData });
-        const dados = await resp.json();
+        const texto = await resp.text();
+        let dados;
+        try {
+            dados = JSON.parse(texto);
+        } catch (_) {
+            // A nuvem devolve HTML (manutenção, limite ou falha) em vez de JSON.
+            _desativarLoading(load);
+            const manutencao = resp.status === 503 || /Scheduled Upgrade|maintenance/i.test(texto);
+            divRes.innerHTML = `<div class="card card-erro"><h3 class="section-title">Servidor indisponível</h3><p>${
+                manutencao
+                    ? 'A nuvem Wolfram está em manutenção ou indisponível agora. Tente de novo em alguns minutos.'
+                    : `O servidor respondeu de forma inesperada (HTTP ${resp.status}). Tente de novo em alguns minutos.`
+            }</p></div>`;
+            return;
+        }
+        if (!resp.ok && !(dados && dados.Erro)) {
+            _desativarLoading(load);
+            divRes.innerHTML = `<div class="card card-erro"><h3 class="section-title">Servidor indisponível</h3><p>O servidor respondeu com erro HTTP ${resp.status}. Tente de novo em alguns minutos.</p></div>`;
+            return;
+        }
         _desativarLoading(load);
         divRes.innerHTML = "";
 
         if (dados.Erro) {
-            divRes.innerHTML = `<div class="card card-erro"><h3 class="section-title">Erro do servidor</h3><p>${escapeXml(dados.Erro)}</p></div>`;
+            const dica = dicaErroServidor(dados.Erro);
+            divRes.innerHTML = `<div class="card card-erro"><h3 class="section-title">Erro do servidor</h3><p>${escapeXml(dados.Erro)}</p>${dica ? `<p>${escapeXml(dica)}</p>` : ''}</div>`;
             return;
         }
 
