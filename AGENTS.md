@@ -5,7 +5,10 @@ Repositório da Iniciação Científica "Laboratório Virtual de Circuitos" (Pol
 ## Papéis
 
 - **Henrique (dono):** aprova todo merge, deploy, mudança de visibilidade do repositório e republicação da API Wolfram.
-- **IC - Engenheiro (bot):** código, documentação, relatório e pôster.
+- **IC - Líder (bot):** lidera o projeto, quebra o trabalho, cobra andamento e leva as aprovações ao Henrique.
+- **IC - Engenheiro (bot):** código, testes, deploy e API Wolfram.
+- **IC - Escrivão (bot):** relatório final em LaTeX e textos.
+- **IC - Pesquisador (bot):** teoria de circuitos, validação do solver e pesquisa (licenças, regras do PUB).
 - **Security (bot):** revisões de segurança.
 - **Engenheiro (bot):** audita PRs só quando o Henrique pedir.
 
@@ -26,7 +29,7 @@ Repositório da Iniciação Científica "Laboratório Virtual de Circuitos" (Pol
 
 ## API Wolfram
 
-- `wolfram/simulador-circuitos-api-v2.wl` é a fonte da verdade e deve ser idêntico ao que está no ar.
+- `wolfram/simulador-circuitos-api-v2.wl` é a fonte da verdade e deve ser idêntico ao que está no ar. Em 01/01/2027, a `main` contém as correções do PR #17, que ainda não foram publicadas na Wolfram Cloud; a API no ar é a v8.
 - Antes de republicar: anotar a versão ativa para poder voltar, testar contra as respostas de referência e os testes de ataque (`wolfram/TESTES.md`).
 - Quando o contrato da API mudar, publicar a API antes do site. Depois, fazer um teste rápido no site.
 - No plano Basic da Wolfram Cloud, o objeto é arquivado 60 dias após a publicação. A v8 arquiva em 02/02/2027, 17:38 (horário de Brasília).
