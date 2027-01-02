@@ -130,7 +130,7 @@ const exemplos = {
     "cccs_bjt": {
         regime: { modo: 'DC' },
         circuito: [
-            {"Componente": "I_Base", "Tipo": "CurrentSource", "Valor": "1m", "Nos": [1, 0]},
+            {"Componente": "I_Base", "Tipo": "CurrentSource", "Valor": "1m", "Nos": [0, 1]},
             {"Componente": "R_Base", "Tipo": "Resistor", "Valor": "1k", "Nos": [1, 0]},
             {"Componente": "F_BJT", "Tipo": "CCCS", "Valor": "100", "Nos": [2, 0], "Alvo": "R_Base"},
             {"Componente": "R_Col", "Tipo": "Resistor", "Valor": "10", "Nos": [2, 0]}
@@ -406,6 +406,38 @@ function validarValorNegativo(tipo, valorStr) {
     }
     
     return false; // Valor válido
+}
+
+/**
+ * Valida se o valor de um componente é igual a zero (ou <= 0 onde proibido),
+ * evitando divisão por zero na API (R = 0 em passosS, C = 0 ou L = 0 em AC/S, Razao = 0).
+ * @param {string} tipo
+ * @param {string} valorStr
+ * @param {string} [modo='DC']
+ * @returns {string|null} Mensagem de erro em português, ou null se válido.
+ */
+function validarValorZeroComponente(tipo, valorStr, modo = 'DC') {
+    if (!valorStr || String(valorStr).trim() === '') return null;
+    const raw = String(valorStr).trim();
+    if (tipo === 'Transformer') {
+        if (normalizarRazaoTrafo(raw) == null) {
+            return 'A razão do transformador deve ser maior que zero (ex.: 1:2, 1/2, 0.5 ou 2).';
+        }
+        return null;
+    }
+    const expandido = (typeof aplicarSufixosValor === 'function') ? aplicarSufixosValor(raw) : raw;
+    const num = Number(expandido);
+    if (!Number.isFinite(num)) return null;
+    if (tipo === 'Resistor' && num === 0) {
+        return 'O resistor não pode ter resistência igual a zero (R = 0). Para curto-circuito, conecte os terminais ao mesmo nó.';
+    }
+    if (tipo === 'Capacitor' && (modo === 'AC' || modo === 'S') && num <= 0) {
+        return 'O capacitor deve ter capacitância maior que zero (C > 0).';
+    }
+    if (tipo === 'Inductor' && (modo === 'AC' || modo === 'S') && num <= 0) {
+        return 'O indutor deve ter indutância maior que zero (L > 0).';
+    }
+    return null;
 }
 
 /**
@@ -997,7 +1029,22 @@ function validarAntesEnvio() {
     const erros = [];
     const itens = document.querySelectorAll('.comp-item');
 
-    const modoAc = getModoSimulacao() === 'AC';
+    const modoAtual = getModoSimulacao();
+    const modoAc = modoAtual === 'AC';
+    if (modoAc) {
+        const freqEl = document.getElementById('inputFrequenciaAc');
+        if (freqEl) {
+            const freqRaw = freqEl.value.trim();
+            const freqExp = (typeof aplicarSufixosValor === 'function') ? aplicarSufixosValor(freqRaw) : freqRaw;
+            const freqNum = Number(freqExp);
+            if (!freqRaw || !Number.isFinite(freqNum) || freqNum <= 0) {
+                erros.push('A frequência no modo AC deve ser maior que zero (f > 0).');
+                freqEl.classList.add('error');
+            } else {
+                freqEl.classList.remove('error');
+            }
+        }
+    }
     itens.forEach(item => {
         const tipo = item.dataset.tipo;
         const fonteIndep = tipo === 'VoltageSource' || tipo === 'CurrentSource';
@@ -1007,10 +1054,16 @@ function validarAntesEnvio() {
 
         if (valInput) {
             const valor = valInput.value.trim();
+            const nomeC = item.querySelector('.nome-comp')?.value || 'Componente sem nome';
             if (validarValorNegativo(tipo, valor)) {
-                const nomeC = item.querySelector('.nome-comp').value || 'Componente sem nome';
                 erros.push(`${nomeC} (${tipo}): valor não pode ser negativo`);
                 validarInputValor(valInput, tipo);
+            } else {
+                const msgZero = validarValorZeroComponente(tipo, valor, modoAtual);
+                if (msgZero) {
+                    erros.push(`${nomeC}: ${msgZero}`);
+                    valInput.classList.add('error');
+                }
             }
         }
     });

@@ -582,7 +582,7 @@ tempoSimb[expr_, syms_List] := Module[
       {a, b} = {r[[1]], r[[2]]};
       If[r[[3]] && a =!= 0 && Head[a] === Plus,
         ft = conteudoPositivo[a];
-        If[ft[[1]] =!= 1, {lp, a, b} = {ft[[1]]*lp, ft[[2]], b}]];
+        If[ft[[1]] =!= 1, {lp, a, b} = {ft[[1]]*lp, ft[[2]], b/ft[[1]]}]];
       {lp, a, b}] &, grupos];
   If[MemberQ[partes, $Failed], Return[$Failed]];
   candA = Total[Map[#[[1]]*(#[[2]] + #[[3]]) &, partes]];
@@ -656,15 +656,15 @@ constanteFmt[x_] := Module[{v = Simplify[x]},
 ];
 
 caracteristicaS[eqs_List, vars_List, components_List] := Module[
-  {mat, nC, det, P, cl, k0, lc, monico, polos, tau, ord, estavel, res, c0, c1, c2, wn, zeta, regime},
+  {mat, matPoly, nC, det, P, cl, k0, lc, monico, polos, tau, ord, estavel, estabilidade, blocoInstavelQ, res, c0, c1, c2, wn, zeta, regime},
   mat = Normal[CoefficientArrays[eqs, vars][[2]]];
+  matPoly = Map[If[FreeQ[#, Power[s, _?Negative]], #, Together[s*#]] &, mat];
   nC = Count[components, c_ /; Lookup[c, "Tipo", ""] == "Capacitor"];
   det = Together[Det[mat]*s^nC];
   P = Expand[Numerator[det]];
   If[P === 0 || !PolynomialQ[P, s], Return[Null]];
   cl = CoefficientList[P, s];
-  k0 = LengthWhile[cl, # === 0 &];
-  cl = Drop[cl, k0];
+  k0 = 0;
   cl = cl*(LCM @@ Denominator[cl]);
   cl = cl/(GCD @@ cl);
   If[Last[cl] < 0, cl = -cl];
@@ -675,7 +675,18 @@ caracteristicaS[eqs_List, vars_List, components_List] := Module[
   If[!AllTrue[CoefficientList[monico, s], simplesQ], monico = Map[sig4, CoefficientList[monico, s]] . s^Range[0, ord]];
   ord = Exponent[P, s];
   polos = If[ord >= 1, polosDe[P], {}];
-  estavel = AllTrue[polos, N[Re[#[[1]]]] < 0 &];
+  blocoInstavelQ[{p_, m_}] := Module[{rk, nul},
+    If[m < 2, Return[False]];
+    rk = If[gaussRacionalQ[p], MatrixRank[matPoly /. s -> p], MatrixRank[N[matPoly /. s -> p], Tolerance -> 10^-9]];
+    nul = Length[matPoly] - rk;
+    nul < m
+  ];
+  estabilidade = Which[
+    AnyTrue[polos, N[Re[#[[1]]]] > 10^-10 || (Abs[N[Re[#[[1]]]]] <= 10^-10 && blocoInstavelQ[#]) &], "instável",
+    AnyTrue[polos, Abs[N[Re[#[[1]]]]] <= 10^-10 &], "marginalmente estável",
+    True, "estável"
+  ];
+  estavel = (estabilidade === "estável");
   tau = Cases[polos, {p_, _} /; Im[p] == 0 && N[p] < 0 :> Module[{tv = -1/p},
     <|
       "Polo" -> ToString[arred[p], InputForm],
@@ -698,7 +709,8 @@ caracteristicaS[eqs_List, vars_List, components_List] := Module[
       "Multiplicidade" -> #[[2]]
     |> &, polos],
     "ConstantesDeTempo" -> tau,
-    "Estavel" -> estavel
+    "Estavel" -> estavel,
+    "Estabilidade" -> estabilidade
   |>;
   If[ord == 2,
     {c0, c1, c2} = cl;
@@ -772,9 +784,13 @@ erroCampo[nome_, tipo_, campo_, v_, modo_] := Which[
   True, "O campo " <> campo <> " do componente " <> nome <> " (" <> tipo <> ") não é um número válido: \"" <> trechoS[v] <> "\". Use um número (ex.: 100, 4.7, 1e-6) ou uma conta simples com números (ex.: 2*50, 1/3, 10^3)" <> If[modo == "S", "", "; nomes e funções não são aceitos nos modos DC e AC"] <> "."
 ];
 
-validarCampos[components_List, modo_, config_] := Module[{erros = {}, nome, tipo, v, ok, lap},
-  If[modo == "AC" && KeyExistsQ[config, "Frequencia"] && !NumericQ[valorSeguro[config["Frequencia"]]],
-    AppendTo[erros, "O campo Frequencia da configuração não é um número válido: \"" <> trechoS[config["Frequencia"]] <> "\"."]
+validarCampos[components_List, modo_, config_] := Module[{erros = {}, nome, tipo, v, val, ok, lap, fVal},
+  If[modo == "AC" && KeyExistsQ[config, "Frequencia"],
+    fVal = valorSeguro[config["Frequencia"]];
+    Which[
+      !NumericQ[fVal], AppendTo[erros, "O campo Frequencia da configuração não é um número válido: \"" <> trechoS[config["Frequencia"]] <> "\"."],
+      N[fVal] <= 0, AppendTo[erros, "A frequência no modo AC deve ser maior que zero (recebido: " <> trechoS[config["Frequencia"]] <> ")."]
+    ]
   ];
   Do[
     If[!AssociationQ[comp], AppendTo[erros, "Há um item do Netlist que não é um componente válido."]; Continue[]];
@@ -782,8 +798,21 @@ validarCampos[components_List, modo_, config_] := Module[{erros = {}, nome, tipo
     tipo = ToString[Lookup[comp, "Tipo", ""]];
     Do[
       v = Lookup[comp, campo, Missing["KeyAbsent", campo]];
-      ok = If[modo == "S", NumericQ[valorExato[v]] && !MissingQ[v], NumericQ[valorSeguro[v]]];
-      If[!ok, AppendTo[erros, erroCampo[nome, tipo, campo, v, modo]]],
+      val = If[modo == "S", valorExato[v], valorSeguro[v]];
+      ok = If[modo == "S", NumericQ[val] && !MissingQ[v], NumericQ[val]];
+      If[!ok,
+        AppendTo[erros, erroCampo[nome, tipo, campo, v, modo]],
+        Which[
+          tipo == "Resistor" && campo == "Valor" && N[val] == 0,
+            AppendTo[erros, "O resistor " <> nome <> " não pode ter resistência igual a zero (R = 0). Para curto-circuito, conecte os terminais ao mesmo nó."],
+          tipo == "Capacitor" && campo == "Valor" && (modo == "AC" || modo == "S") && N[val] <= 0,
+            AppendTo[erros, "O capacitor " <> nome <> " deve ter capacitância maior que zero (C > 0)."],
+          tipo == "Inductor" && campo == "Valor" && (modo == "AC" || modo == "S") && N[val] <= 0,
+            AppendTo[erros, "O indutor " <> nome <> " deve ter indutância maior que zero (L > 0)."],
+          tipo == "Transformer" && campo == "Razao" && N[val] == 0,
+            AppendTo[erros, "O transformador " <> nome <> " não pode ter razão igual a zero."]
+        ]
+      ],
       {campo, camposUsados[tipo, modo]}];
     If[modo =!= "S" && MemberQ[{"CCVS", "CCCS"}, tipo],
       v = StringTrim[ToString[Lookup[comp, "Alvo", ""]]];
@@ -815,7 +844,7 @@ omega=2*Pi*freq;
 nodes=Check[DeleteDuplicates[Flatten[Map[#["Nos"]&,components]]],Throw[<|"Erro"->"Falha na extração dos nós."|>]];
 nodes=Select[nodes,#!=0&];
 eqs={};currentVars={};subs={};v[0]=0;
-Check[Do[AppendTo[eqs,Sum[Which[comp["Tipo"]=="Transformer"&&comp["Nos"][[1]]==n,i[comp["Componente"]<>"_p"],comp["Tipo"]=="Transformer"&&comp["Nos"][[2]]==n,-i[comp["Componente"]<>"_p"],comp["Tipo"]=="Transformer"&&comp["Nos"][[3]]==n,i[comp["Componente"]<>"_s"],comp["Tipo"]=="Transformer"&&comp["Nos"][[4]]==n,-i[comp["Componente"]<>"_s"],comp["Nos"][[1]]==n,i[comp["Componente"]],comp["Nos"][[2]]==n,-i[comp["Componente"]],True,0],{comp,components}]==0],{n,nodes}],Throw[<|"Erro"->"Falha na montagem da LCK."|>]];
+Check[Do[AppendTo[eqs,Sum[If[comp["Tipo"]=="Transformer",If[comp["Nos"][[1]]==n,i[comp["Componente"]<>"_p"],0]+If[comp["Nos"][[2]]==n,-i[comp["Componente"]<>"_p"],0]+If[comp["Nos"][[3]]==n,i[comp["Componente"]<>"_s"],0]+If[comp["Nos"][[4]]==n,-i[comp["Componente"]<>"_s"],0],If[comp["Nos"][[1]]==n,i[comp["Componente"]],0]+If[comp["Nos"][[2]]==n,-i[comp["Componente"]],0]],{comp,components}]==0],{n,nodes}],Throw[<|"Erro"->"Falha na montagem da LCK."|>]];
 Check[Do[n1=comp["Nos"][[1]];n2=comp["Nos"][[2]];
 Switch[comp["Tipo"],"Resistor",compVal=pv[comp["Valor"]];AppendTo[eqs,v[n1]-v[n2]==compVal*i[comp["Componente"]]];AppendTo[currentVars,i[comp["Componente"]]],"VoltageSource",srcVal=If[modo=="AC",pv[comp["Modulo"]]*Exp[I*pv[comp["Fase"]]*Degree],If[modo=="S",laplaceFonte[comp],pv[comp["Valor"]]]];AppendTo[eqs,v[n1]-v[n2]==srcVal];AppendTo[currentVars,i[comp["Componente"]]],"CurrentSource",srcVal=If[modo=="AC",pv[comp["Modulo"]]*Exp[I*pv[comp["Fase"]]*Degree],If[modo=="S",laplaceFonte[comp],pv[comp["Valor"]]]];AppendTo[eqs,i[comp["Componente"]]==srcVal];AppendTo[currentVars,i[comp["Componente"]]],"Capacitor",compVal=pv[comp["Valor"]];If[modo=="AC",AppendTo[eqs,v[n1]-v[n2]==(1/(I*omega*compVal))*i[comp["Componente"]]],If[modo=="S",v0=numeroCondicao[comp,"Capacitor"];AppendTo[eqs,v[n1]-v[n2]==i[comp["Componente"]]/(s*compVal)+v0/s];AppendTo[subs,<|"Componente"->comp["Componente"],"Tipo"->"Capacitor","Impedancia"->"1/(s*C)","FonteSerie"->"v(0)/s","CondicaoInicial"->textoS[v0]|>],AppendTo[eqs,i[comp["Componente"]]==0]]];AppendTo[currentVars,i[comp["Componente"]]],"Inductor",compVal=pv[comp["Valor"]];If[modo=="AC",AppendTo[eqs,v[n1]-v[n2]==(I*omega*compVal)*i[comp["Componente"]]],If[modo=="S",i0=numeroCondicao[comp,"Inductor"];AppendTo[eqs,v[n1]-v[n2]==(s*compVal)*i[comp["Componente"]]-compVal*i0];AppendTo[subs,<|"Componente"->comp["Componente"],"Tipo"->"Inductor","Impedancia"->"s*L","FonteSerie"->"-L*i(0)","CondicaoInicial"->textoS[i0]|>],AppendTo[eqs,v[n1]-v[n2]==0]]];AppendTo[currentVars,i[comp["Componente"]]],"VCVS",compVal=pv[comp["Valor"]];ctrl1=comp["Nos"][[3]];ctrl2=comp["Nos"][[4]];AppendTo[eqs,v[n1]-v[n2]==compVal*(v[ctrl1]-v[ctrl2])];AppendTo[currentVars,i[comp["Componente"]]],"VCCS",compVal=pv[comp["Valor"]];ctrl1=comp["Nos"][[3]];ctrl2=comp["Nos"][[4]];AppendTo[eqs,i[comp["Componente"]]==compVal*(v[ctrl1]-v[ctrl2])];AppendTo[currentVars,i[comp["Componente"]]],"CCVS",compVal=pv[comp["Valor"]];AppendTo[eqs,v[n1]-v[n2]==compVal*i[comp["Alvo"]]];AppendTo[currentVars,i[comp["Componente"]]],"CCCS",compVal=pv[comp["Valor"]];AppendTo[eqs,i[comp["Componente"]]==compVal*i[comp["Alvo"]]];AppendTo[currentVars,i[comp["Componente"]]],"Transformer",compVal=pv[comp["Razao"]];AppendTo[eqs,v[n1]-v[n2]==compVal*(v[comp["Nos"][[3]]]-v[comp["Nos"][[4]]])];AppendTo[eqs,i[comp["Componente"]<>"_s"]==-compVal*i[comp["Componente"]<>"_p"]];AppendTo[currentVars,i[comp["Componente"]<>"_p"]];AppendTo[currentVars,i[comp["Componente"]<>"_s"]]],{comp,components}],Throw[<|"Erro"->"Falha nas equações dos componentes."|>]];
 vars=Join[Table[v[n],{n,nodes}],currentVars];
@@ -856,7 +885,7 @@ gainTxt = <|"CCCS" -> "β", "VCCS" -> "g", "VCVS" -> "μ", "CCVS" -> "r"|>;
 passosS[components_List] := Catch[Module[
   {nodes, porNome, par = <||>, num = <||>, ic = <||>, icNum = <||>, E0, xs = {}, xLabel = <||>, unk = <||>, fonteS = <||>,
    corr, eNo, linhas = {}, terms, eqsS, eqsN, cas, M, b, Mn, bn, xsList, det, detN, raizes, k0, sol, polosSol, grupos,
-   detIgual, igualRules, passos = {}, conv = {}, sinais = {}, nRot, txtRaizes, solTxt, tipoX},
+   detIgual, igualRules, passos = {}, conv = {}, sinais = {}, nRot, txtRaizes, solTxt, tipoX, cccsCiclo = {}, cccsNoCicloQ},
   $phP = {};
   If[AnyTrue[components, Lookup[#, "Tipo", ""] == "Transformer" &], Throw[Missing["Transformador ainda não suportado nos passos."]]];
   porNome = Association[(#["Componente"] -> #) & /@ components];
@@ -864,8 +893,17 @@ passosS[components_List] := Catch[Module[
   E0[n_] := If[n === 0, 0, Lookup[unk, Key[{"no", n}]]];
   Do[unk[{"no", n}] = novoP["E_{" <> ToString[n] <> "}", "E" <> ToString[n], "zzpp"]; AppendTo[xs, unk[{"no", n}]];
      xLabel[unk[{"no", n}]] = {"Nó " <> ToString[n], "V_" <> ToString[n] <> "(s)", "tensão do nó " <> ToString[n]}, {n, nodes}];
+  cccsNoCicloQ[nm0_String] := Module[{cur = nm0, vis = {}, nxt},
+     While[KeyExistsQ[porNome, cur] && porNome[cur]["Tipo"] == "CCCS",
+       If[MemberQ[vis, cur], Return[cur === nm0]];
+       AppendTo[vis, cur];
+       nxt = Lookup[porNome[cur], "Alvo", ""];
+       If[!StringQ[nxt] || nxt === "", Return[False]];
+       cur = nxt];
+     False];
+  cccsCiclo = Select[Map[#["Componente"] &, Select[components, #["Tipo"] == "CCCS" &]], cccsNoCicloQ];
   Do[With[{nm = c["Componente"], tp = c["Tipo"]},
-     If[MemberQ[{"Inductor", "VoltageSource", "VCVS", "CCVS"}, tp],
+     If[MemberQ[{"Inductor", "VoltageSource", "VCVS", "CCVS"}, tp] || (tp == "CCCS" && MemberQ[cccsCiclo, nm]),
        unk[nm] = novoP["I_{" <> nm <> "}", "I_" <> nm, "zzpp"]; AppendTo[xs, unk[nm]];
        xLabel[unk[nm]] = {"Corrente " <> nm, "I_" <> nm <> "(s)", "corrente em " <> nm}]], {c, components}];
   Do[With[{nm = c["Componente"], tp = c["Tipo"]},
@@ -879,24 +917,30 @@ passosS[components_List] := Catch[Module[
          num[nm] = laplaceFonte[c],
        "CCCS" | "VCCS" | "VCVS" | "CCVS", par[nm] = novoP[gainLetra[tp] <> "_{" <> subP[nm] <> "}", gainTxt[tp] <> subP[nm]]; num[nm] = valorExato[c["Valor"]],
        _, Throw[Missing["Tipo não suportado: " <> ToString[tp]]]]], {c, components}];
-  corr[nm_String] := Module[{c = porNome[nm], a, b2},
+  corr[nm_String, vis_List : {}] := Module[{c = porNome[nm], a, b2},
+    If[MemberQ[cccsCiclo, nm], Return[unk[nm]]];
+    If[MemberQ[vis, nm], Throw[Missing["Ciclo de dependência de corrente em " <> nm <> "."]]];
     {a, b2} = c["Nos"][[1 ;; 2]];
     Switch[c["Tipo"],
       "Resistor", par[nm] (E0[a] - E0[b2]),
       "Capacitor", s par[nm] (E0[a] - E0[b2]) - par[nm] ic[nm],
       "CurrentSource", fonteS[nm],
-      "CCCS", par[nm] corr[c["Alvo"]],
+      "CCCS", par[nm] corr[c["Alvo"], Append[vis, nm]],
       "VCCS", par[nm] (E0[c["Nos"][[3]]] - E0[c["Nos"][[4]]]),
       _, unk[nm]]];
   Do[terms = {};
-     Do[Which[c["Nos"][[1]] === n, AppendTo[terms, corr[c["Componente"]]], c["Nos"][[2]] === n, AppendTo[terms, -corr[c["Componente"]]]], {c, components}];
+     Do[
+       If[c["Nos"][[1]] === n, AppendTo[terms, corr[c["Componente"]]]];
+       If[c["Nos"][[2]] === n, AppendTo[terms, -corr[c["Componente"]]]],
+       {c, components}];
      AppendTo[linhas, <|"Rotulo" -> "LCK no nó " <> ToString[n] <> " (correntes saindo do nó)", "Termos" -> terms, "Eq" -> (Total[terms] == 0)|>], {n, nodes}];
   Do[With[{nm = c["Componente"], a = c["Nos"][[1]], b2 = c["Nos"][[2]]},
      Switch[c["Tipo"],
        "Inductor", AppendTo[linhas, <|"Rotulo" -> "Ramo do indutor " <> nm, "Termos" -> {E0[a] - E0[b2], -s par[nm] unk[nm]}, "Eq" -> (E0[a] - E0[b2] - s par[nm] unk[nm] == -par[nm] ic[nm]), "RHS" -> -par[nm] ic[nm]|>],
        "VoltageSource", AppendTo[linhas, <|"Rotulo" -> "Ramo da fonte " <> nm, "Termos" -> {E0[a] - E0[b2]}, "Eq" -> (E0[a] - E0[b2] == fonteS[nm]), "RHS" -> fonteS[nm]|>],
        "VCVS", AppendTo[linhas, <|"Rotulo" -> "Ramo da fonte " <> nm, "Termos" -> {E0[a] - E0[b2], -par[nm] (E0[c["Nos"][[3]]] - E0[c["Nos"][[4]]])}, "Eq" -> (E0[a] - E0[b2] - par[nm] (E0[c["Nos"][[3]]] - E0[c["Nos"][[4]]]) == 0), "RHS" -> 0|>],
-       "CCVS", AppendTo[linhas, <|"Rotulo" -> "Ramo da fonte " <> nm, "Termos" -> {E0[a] - E0[b2], -par[nm] corr[c["Alvo"]]}, "Eq" -> (E0[a] - E0[b2] - par[nm] corr[c["Alvo"]] == 0), "RHS" -> 0|>]]], {c, components}];
+       "CCVS", AppendTo[linhas, <|"Rotulo" -> "Ramo da fonte " <> nm, "Termos" -> {E0[a] - E0[b2], -par[nm] corr[c["Alvo"]]}, "Eq" -> (E0[a] - E0[b2] - par[nm] corr[c["Alvo"]] == 0), "RHS" -> 0|>],
+       "CCCS", If[MemberQ[cccsCiclo, nm], AppendTo[linhas, <|"Rotulo" -> "Ramo da fonte " <> nm, "Termos" -> {unk[nm], -par[nm] corr[c["Alvo"]]}, "Eq" -> (unk[nm] - par[nm] corr[c["Alvo"]] == 0), "RHS" -> 0|>]]]], {c, components}];
   eqsS = #["Eq"] & /@ linhas;
   cas = CoefficientArrays[eqsS /. (l_ == r_) :> l - r, xs];
   M = Simplify /@ Normal[cas[[2]]]; M = Map[Collect[Expand[#], s] &, M, {2}];
@@ -1041,7 +1085,7 @@ passo8[xs_, sol_, xLabel_, resultados_] := Module[{linhas = {}, notas = {}, conf
       ok = If[ref === $Failed, Null, TrueQ[conferir[fp[[3]], ref]] || TrueQ[conferir[fmtTempo[fp[[3]]], ref]]];
       AppendTo[conf, <|"Incognita" -> txtP[x], "Local" -> xLabel[x][[1]], "Tempo" -> txtP[fmtTempo[fp[[3]]]], "ConfereComResultados" -> If[MissingQ[ok], Null, ok]|>]]], {k, Length[xs]}];
   <|"Titulo" -> "8. Volta para o tempo",
-    "Texto" -> StringRiffle[Join[{"Para cada incógnita: frações parciais de X(s) (resíduos em cada polo; polos repetidos geram termos t^k e^{pt}/k!, pares complexos viram e^{σt}(cos ωt, sen ωt) e uma parte própria polinomial vira impulsos δ(t)), depois a transformada inversa para t ≥ 0. Coeficientes com 4 algarismos quando os polos não são racionais."}, notas,
+    "Texto" -> StringRiffle[Join[{"Para cada incógnita: frações parciais de X(s) (resíduos em cada polo; polos repetidos geram termos t^k e^{pt}/k!, pares complexos viram e^{σt}(cos ωt, sen ωt) e uma parte imprópria (quociente polinomial) vira impulsos δ(t)), depois a transformada inversa para t ≥ 0. Coeficientes com 4 algarismos quando os polos não são racionais."}, notas,
        {"Conferência com as respostas no tempo de Resultados: " <> StringRiffle[(#["Incognita"] <> " " <> Switch[#["ConfereComResultados"], True, "confere", False, "NÃO confere", _, "sem comparação"]) & /@ conf, "; "] <> "."}], "\n"],
     "TeX" -> linhas, "Conferencia" -> conf|>];
 

@@ -651,7 +651,10 @@
         const mapa = mapaIncognitas(passos);
         const mapaJson = {};
         mapa.forEach((v, k) => { mapaJson[k] = { no: v.no, comp: v.comp }; });
-        const notaSinais = convencao && /CCCS|VCCS|CCVS|VCVS|dependente/i.test(String(convencao.Texto || '') + String(convencao.Titulo || ''));
+        // A 1ª linha da convenção da API é fixa ("Convenção do site: ... fontes dependentes (CCCS/VCCS)...").
+        // Só exibimos a nota de sinais quando há linhas adicionais de fontes dependentes de fato no circuito.
+        const linhasSinais = convencao ? String(convencao.Texto || '').split(/\r?\n/).slice(1).join('\n') : '';
+        const notaSinais = Boolean(convencao && /CCCS|VCCS|CCVS|VCVS|dependente/i.test(linhasSinais));
         let matrizMarcada = false;
 
         let html = `<div class="card card-sdominio card-passos" data-mapa="${escaparAttr(JSON.stringify(mapaJson))}">
@@ -913,8 +916,15 @@
         if (Number.isFinite(removidos) && removidos > 0) {
             meta.push(`<li>Polos na origem removidos: ${escaparHtml(removidos)}</li>`);
         }
-        if (car.Estavel === true) meta.push('<li>Estável</li>');
-        else if (car.Estavel === false) meta.push('<li>Instável</li>');
+        if (car.Estabilidade) {
+            const est = String(car.Estabilidade).trim();
+            const rotuloEst = est.charAt(0).toUpperCase() + est.slice(1);
+            meta.push(`<li>${escaparHtml(rotuloEst)}</li>`);
+        } else if (car.Estavel === true) {
+            meta.push('<li>Estável</li>');
+        } else if (car.Estavel === false) {
+            meta.push('<li>Instável</li>');
+        }
         if (car.Regime) meta.push(`<li>Regime: ${escaparHtml(car.Regime)}</li>`);
         if (meta.length) html += `<ul class="s-carac-meta">${meta.join('')}</ul>`;
 

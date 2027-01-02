@@ -1,0 +1,891 @@
+[
+  {
+    "id": "CT1",
+    "nome": "DC — VCVS (Sadiku Cap. 3)",
+    "payload": {
+      "Config": {
+        "Modo": "DC"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "12",
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "2000",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "R2",
+          "Tipo": "Resistor",
+          "Valor": "6000",
+          "Nos": [
+            2,
+            0
+          ]
+        },
+        {
+          "Componente": "E1",
+          "Tipo": "VCVS",
+          "Valor": "3",
+          "Nos": [
+            3,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "Componente": "R3",
+          "Tipo": "Resistor",
+          "Valor": "3000",
+          "Nos": [
+            3,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT2",
+    "nome": "DC — CCVS (Nilsson & Riedel Cap. 4)",
+    "payload": {
+      "Config": {
+        "Modo": "DC"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "10",
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "5",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "H1",
+          "Tipo": "CCVS",
+          "Valor": "2",
+          "Nos": [
+            2,
+            0
+          ],
+          "Alvo": "R1"
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT3",
+    "nome": "DC — CCCS + Fonte de Corrente (Sadiku Cap. 3)",
+    "payload": {
+      "Config": {
+        "Modo": "DC"
+      },
+      "Netlist": [
+        {
+          "Componente": "I1",
+          "Tipo": "CurrentSource",
+          "Valor": "6",
+          "Nos": [
+            0,
+            1
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "4",
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R2",
+          "Tipo": "Resistor",
+          "Valor": "2",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "F1",
+          "Tipo": "CCCS",
+          "Valor": "3",
+          "Nos": [
+            2,
+            0
+          ],
+          "Alvo": "R1"
+        },
+        {
+          "Componente": "R3",
+          "Tipo": "Resistor",
+          "Valor": "6",
+          "Nos": [
+            2,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT4",
+    "nome": "AC — RLC série 60 Hz (Nilsson & Riedel Cap. 9)",
+    "payload": {
+      "Config": {
+        "Modo": "AC",
+        "Frequencia": "60"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Modulo": "100",
+          "Fase": "0",
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "30",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "L1",
+          "Tipo": "Inductor",
+          "Valor": "0.1",
+          "Nos": [
+            2,
+            3
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "0.0001",
+          "Nos": [
+            3,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT5",
+    "nome": "AC — Transformador Ideal 2:1 (Sadiku Cap. 13)",
+    "payload": {
+      "Config": {
+        "Modo": "AC",
+        "Frequencia": "60"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Modulo": "120",
+          "Fase": "0",
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "4",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "T1",
+          "Tipo": "Transformer",
+          "Razao": "2",
+          "Nos": [
+            2,
+            0,
+            3,
+            0
+          ]
+        },
+        {
+          "Componente": "RL",
+          "Tipo": "Resistor",
+          "Valor": "10",
+          "Nos": [
+            3,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT6",
+    "nome": "DC — Autotransformador [1,2,2,0] (Regressão Bug C1)",
+    "payload": {
+      "Config": {
+        "Modo": "DC"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "10",
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "T1",
+          "Tipo": "Transformer",
+          "Razao": "1/2",
+          "Nos": [
+            1,
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "Componente": "RL",
+          "Tipo": "Resistor",
+          "Valor": "10",
+          "Nos": [
+            2,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT7",
+    "nome": "Domínio s — RC com vC(0-) = 4 V (Nilsson & Riedel Cap. 13)",
+    "payload": {
+      "Config": {
+        "Modo": "S"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "10",
+          "Laplace": {
+            "Tipo": "step",
+            "Amplitude": "10"
+          },
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "2",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "0.25",
+          "CondicaoInicial": "4",
+          "Nos": [
+            2,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT8",
+    "nome": "Domínio s — RL com iL(0-) = 5 A (Nilsson & Riedel Cap. 13)",
+    "payload": {
+      "Config": {
+        "Modo": "S"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "12",
+          "Laplace": {
+            "Tipo": "step",
+            "Amplitude": "12"
+          },
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "4",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "L1",
+          "Tipo": "Inductor",
+          "Valor": "2",
+          "CondicaoInicial": "5",
+          "Nos": [
+            2,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT9",
+    "nome": "Domínio s — RLC 2ª ordem subamortecido + CIs",
+    "payload": {
+      "Config": {
+        "Modo": "S"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "10",
+          "Laplace": {
+            "Tipo": "step",
+            "Amplitude": "10"
+          },
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "2",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "L1",
+          "Tipo": "Inductor",
+          "Valor": "1",
+          "CondicaoInicial": "1",
+          "Nos": [
+            2,
+            3
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "0.2",
+          "CondicaoInicial": "2",
+          "Nos": [
+            3,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT10",
+    "nome": "Domínio s — RLC criticamente amortecido (polo duplo)",
+    "payload": {
+      "Config": {
+        "Modo": "S"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "10",
+          "Laplace": {
+            "Tipo": "step",
+            "Amplitude": "10"
+          },
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "4",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "L1",
+          "Tipo": "Inductor",
+          "Valor": "1",
+          "CondicaoInicial": "0",
+          "Nos": [
+            2,
+            3
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "0.25",
+          "CondicaoInicial": "0",
+          "Nos": [
+            3,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT11",
+    "nome": "Domínio s — LC sem perdas (Regressão Bug A2: marginalmente estável)",
+    "payload": {
+      "Config": {
+        "Modo": "S"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "0",
+          "Laplace": {
+            "Tipo": "step",
+            "Amplitude": "0"
+          },
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "L1",
+          "Tipo": "Inductor",
+          "Valor": "1",
+          "CondicaoInicial": "0",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "0.25",
+          "CondicaoInicial": "5",
+          "Nos": [
+            2,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "CT12",
+    "nome": "Domínio s — Impulso simbólico (Regressão Bug C2: δ(t) sem dobra)",
+    "payload": {
+      "Config": {
+        "Modo": "S"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "A",
+          "Laplace": {
+            "Tipo": "impulse",
+            "Amplitude": "A"
+          },
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "0.5",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "2",
+          "CondicaoInicial": "0",
+          "Nos": [
+            2,
+            0
+          ]
+        },
+        {
+          "Componente": "R2",
+          "Tipo": "Resistor",
+          "Valor": "0.5",
+          "Nos": [
+            1,
+            3
+          ]
+        },
+        {
+          "Componente": "C2",
+          "Tipo": "Capacitor",
+          "Valor": "1",
+          "CondicaoInicial": "0",
+          "Nos": [
+            3,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "A1_integrador",
+    "nome": "Regressão A1 — Integrador 1ª ordem (polo simples em s=0)",
+    "payload": {
+      "Config": {
+        "Modo": "S"
+      },
+      "Netlist": [
+        {
+          "Componente": "I1",
+          "Tipo": "CurrentSource",
+          "Valor": "2",
+          "Laplace": {
+            "Tipo": "step",
+            "Amplitude": "2"
+          },
+          "Nos": [
+            0,
+            1
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "1",
+          "CondicaoInicial": "0",
+          "Nos": [
+            1,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "A1_integrador_duplo",
+    "nome": "Regressão A1+A2 — Integrador duplo (polo duplo em s=0, instável)",
+    "payload": {
+      "Config": {
+        "Modo": "S"
+      },
+      "Netlist": [
+        {
+          "Componente": "I1",
+          "Tipo": "CurrentSource",
+          "Valor": "1",
+          "Laplace": {
+            "Tipo": "step",
+            "Amplitude": "1"
+          },
+          "Nos": [
+            0,
+            1
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "1",
+          "CondicaoInicial": "0",
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "G1",
+          "Tipo": "VCCS",
+          "Valor": "1",
+          "Nos": [
+            0,
+            2,
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "C2",
+          "Tipo": "Capacitor",
+          "Valor": "1",
+          "CondicaoInicial": "0",
+          "Nos": [
+            2,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "A4_ciclo_cccs",
+    "nome": "Regressão A4 — Ciclo CCCS F1->F2->F1 em passosS",
+    "payload": {
+      "Config": {
+        "Modo": "S"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "10",
+          "Laplace": {
+            "Tipo": "step",
+            "Amplitude": "10"
+          },
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "5",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "0.2",
+          "CondicaoInicial": "0",
+          "Nos": [
+            2,
+            0
+          ]
+        },
+        {
+          "Componente": "F1",
+          "Tipo": "CCCS",
+          "Valor": "2",
+          "Nos": [
+            2,
+            0
+          ],
+          "Alvo": "F2"
+        },
+        {
+          "Componente": "F2",
+          "Tipo": "CCCS",
+          "Valor": "3",
+          "Nos": [
+            2,
+            0
+          ],
+          "Alvo": "F1"
+        }
+      ]
+    }
+  },
+  {
+    "id": "A5_R_zero_S",
+    "nome": "Regressão A5 — R = 0 rejeitado com erro claro",
+    "payload": {
+      "Config": {
+        "Modo": "S"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "10",
+          "Laplace": {
+            "Tipo": "step",
+            "Amplitude": "10"
+          },
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "R1",
+          "Tipo": "Resistor",
+          "Valor": "0",
+          "Nos": [
+            1,
+            2
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "1",
+          "CondicaoInicial": "0",
+          "Nos": [
+            2,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "A5_C_zero_AC",
+    "nome": "Regressão A5 — C = 0 em AC rejeitado com erro claro",
+    "payload": {
+      "Config": {
+        "Modo": "AC",
+        "Frequencia": "60"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Modulo": "10",
+          "Fase": "0",
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "0",
+          "Nos": [
+            1,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "A5_freq_zero_AC",
+    "nome": "Regressão A5 — Frequencia = 0 em AC rejeitada com erro claro",
+    "payload": {
+      "Config": {
+        "Modo": "AC",
+        "Frequencia": "0"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Modulo": "10",
+          "Fase": "0",
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "C1",
+          "Tipo": "Capacitor",
+          "Valor": "1e-6",
+          "Nos": [
+            1,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "A5_razao_zero_DC",
+    "nome": "Regressão A5 — Razao = 0 em Transformer rejeitada com erro claro",
+    "payload": {
+      "Config": {
+        "Modo": "DC"
+      },
+      "Netlist": [
+        {
+          "Componente": "V1",
+          "Tipo": "VoltageSource",
+          "Valor": "10",
+          "Nos": [
+            1,
+            0
+          ]
+        },
+        {
+          "Componente": "T1",
+          "Tipo": "Transformer",
+          "Razao": "0",
+          "Nos": [
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "Componente": "RL",
+          "Tipo": "Resistor",
+          "Valor": "10",
+          "Nos": [
+            2,
+            0
+          ]
+        }
+      ]
+    }
+  }
+]
