@@ -26,6 +26,7 @@ Repositório da Iniciação Científica "Laboratório Virtual de Circuitos" (Pol
 - Publicar ou republicar a API Wolfram (`wolfram/publicar-api-v2.wls`) ou mudar a URL da API no site.
 - Mexer em segredos, tokens ou permissões. Nunca colocar segredo no repositório.
 - Mudar resultados numéricos sem justificativa técnica registrada no PR.
+- Enviar e-mail em nome do Henrique. E-mails são sempre rascunho para ele revisar e enviar.
 
 ## API Wolfram
 
